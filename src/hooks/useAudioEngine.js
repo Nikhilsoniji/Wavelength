@@ -24,14 +24,25 @@ export function useAudioEngine() {
   const setTime = usePlayerStore((s) => s.setTime)
   const setDuration = usePlayerStore((s) => s.setDuration)
   const next = usePlayerStore((s) => s.next)
+  const pause = usePlayerStore((s) => s.pause)
   const repeat = usePlayerStore((s) => s.repeat)
+  const playbackSpeed = usePlayerStore((s) => s.playbackSpeed)
+  const eqBands = usePlayerStore((s) => s.eqBands)
+  const sleepTimerMinutes = usePlayerStore((s) => s.sleepTimerMinutes)
+  const sleepTimerEndsAt = usePlayerStore((s) => s.sleepTimerEndsAt)
+  const clearSleepTimer = usePlayerStore((s) => s.clearSleepTimer)
 
-  // Connect Web Audio Frequency Analyzer
+  // Connect Web Audio Frequency Analyzer & Equalizer
   useEffect(() => {
     if (audioRef.current) {
       audioVisualizer.init(audioRef.current)
+      audioVisualizer.setEqGains(eqBands)
     }
   }, [])
+
+  useEffect(() => {
+    audioVisualizer.setEqGains(eqBands)
+  }, [eqBands])
 
   useEffect(() => {
     if (isPlaying) {
@@ -39,10 +50,43 @@ export function useAudioEngine() {
     }
   }, [isPlaying])
 
+  // Playback Rate & Speed Shift synchronization
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.playbackRate = playbackSpeed || 1.0
+    }
+    youtubePlayer.setPlaybackRate(playbackSpeed || 1.0)
+  }, [playbackSpeed, currentTrack?.id])
+
+  // Smart Sleep Timer Countdown & Volume Fade-out
+  useEffect(() => {
+    if (!sleepTimerEndsAt) return
+    const timer = setInterval(() => {
+      const now = Date.now()
+      const remainingMs = sleepTimerEndsAt - now
+      if (remainingMs <= 0) {
+        pause()
+        clearSleepTimer()
+        clearInterval(timer)
+      } else if (remainingMs < 20000 && isPlaying) {
+        const fadeRatio = Math.max(0, remainingMs / 20000)
+        const fadedVolume = (muted ? 0 : volume) * fadeRatio
+        if (audioRef.current) audioRef.current.volume = fadedVolume
+        youtubePlayer.setVolume(fadedVolume)
+      }
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [sleepTimerEndsAt, isPlaying, volume, muted, pause, clearSleepTimer])
+
   // Initialize YouTube player callbacks
   useEffect(() => {
     youtubePlayer.init({
       onEnded: () => {
+        if (usePlayerStore.getState().sleepTimerMinutes === 'endOfTrack') {
+          pause()
+          clearSleepTimer()
+          return
+        }
         if (usePlayerStore.getState().repeat === 'one') {
           youtubePlayer.seekTo(0)
           youtubePlayer.play()
@@ -55,7 +99,7 @@ export function useAudioEngine() {
         next()
       },
     })
-  }, [next])
+  }, [next, pause, clearSleepTimer])
 
   // Track Online / Offline connectivity status
   useEffect(() => {
@@ -153,6 +197,11 @@ export function useAudioEngine() {
     }
     const onEnded = () => {
       if (!currentTrack?.isYouTube) {
+        if (usePlayerStore.getState().sleepTimerMinutes === 'endOfTrack') {
+          pause()
+          clearSleepTimer()
+          return
+        }
         if (repeat === 'one') {
           audio.currentTime = 0
           audio.play().catch(() => {})

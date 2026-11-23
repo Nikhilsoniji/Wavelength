@@ -4,6 +4,8 @@
  * harmonic synthesizer for cross-origin and YouTube stream playback.
  */
 
+export const EQ_FREQUENCIES = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+
 class AudioVisualizerEngine {
   constructor() {
     this.audioCtx = null
@@ -15,6 +17,8 @@ class AudioVisualizerEngine {
     this.prevBars = new Float32Array(64)
     this.peakBars = new Float32Array(64)
     this.peakDecay = new Float32Array(64)
+    this.eqFilters = []
+    this.currentGains = new Float32Array(10)
   }
 
   /**
@@ -58,7 +62,29 @@ class AudioVisualizerEngine {
         if (!this.sourceNode && this.audioElement) {
           try {
             this.sourceNode = this.audioCtx.createMediaElementSource(this.audioElement)
-            this.sourceNode.connect(this.analyser)
+
+            // Build 10-band Parametric Master Equalizer Filter Chain
+            this.eqFilters = EQ_FREQUENCIES.map((freq, i) => {
+              const filter = this.audioCtx.createBiquadFilter()
+              if (i === 0) {
+                filter.type = 'lowshelf'
+              } else if (i === EQ_FREQUENCIES.length - 1) {
+                filter.type = 'highshelf'
+              } else {
+                filter.type = 'peaking'
+                filter.Q.value = 1.4
+              }
+              filter.frequency.value = freq
+              filter.gain.value = this.currentGains[i] || 0
+              return filter
+            })
+
+            let lastNode = this.sourceNode
+            for (const f of this.eqFilters) {
+              lastNode.connect(f)
+              lastNode = f
+            }
+            lastNode.connect(this.analyser)
             this.analyser.connect(this.audioCtx.destination)
             this.isConnected = true
           } catch (e) {
@@ -72,6 +98,35 @@ class AudioVisualizerEngine {
     }
 
     setupAudioGraph()
+  }
+
+  /**
+   * Updates all 10 EQ bands in real-time.
+   */
+  setEqGains(gains) {
+    if (!Array.isArray(gains)) return
+    for (let i = 0; i < Math.min(gains.length, 10); i++) {
+      this.currentGains[i] = gains[i]
+      if (this.eqFilters[i] && this.audioCtx) {
+        try {
+          this.eqFilters[i].gain.setValueAtTime(gains[i], this.audioCtx.currentTime)
+        } catch {}
+      }
+    }
+  }
+
+  /**
+   * Updates a single EQ band gain.
+   */
+  setEqGain(index, gainDb) {
+    if (index >= 0 && index < 10) {
+      this.currentGains[index] = gainDb
+      if (this.eqFilters[index] && this.audioCtx) {
+        try {
+          this.eqFilters[index].gain.setValueAtTime(gainDb, this.audioCtx.currentTime)
+        } catch {}
+      }
+    }
   }
 
   /**

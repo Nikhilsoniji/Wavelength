@@ -317,6 +317,16 @@ export const youtubePlayer = {
     }
   },
 
+  setPlaybackRate: (rate) => {
+    if (isReady && player && typeof player.setPlaybackRate === 'function') {
+      try {
+        player.setPlaybackRate(rate)
+      } catch (err) {
+        console.warn('Error setting YouTube playback rate:', err)
+      }
+    }
+  },
+
   setMuted: (muted) => {
     if (isReady && player) {
       try {

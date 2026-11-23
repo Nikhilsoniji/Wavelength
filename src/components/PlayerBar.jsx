@@ -19,6 +19,7 @@ import {
   Maximize2,
   Mic2,
   Activity,
+  Sliders,
 } from 'lucide-react'
 import { usePlayerStore } from '../store/usePlayerStore'
 import { youtubePlayer } from '../utils/youtubePlayer'
@@ -54,6 +55,7 @@ function ExpandedPlayer({ onClose, seekTo }) {
   const videoDisplayMode = usePlayerStore((s) => s.videoDisplayMode)
   const setVideoDisplayMode = usePlayerStore((s) => s.setVideoDisplayMode)
   const setIsLyricsOpen = usePlayerStore((s) => s.setIsLyricsOpen)
+  const setIsStudioOpen = usePlayerStore((s) => s.setIsStudioOpen)
   const [liked, setLiked] = useState(false)
   const videoSlotRef = useRef(null)
 
@@ -119,8 +121,13 @@ function ExpandedPlayer({ onClose, seekTo }) {
               {isVideoMode && track.isYouTube ? 'VIDEO STREAM' : 'NOW PLAYING'}
             </div>
           </div>
-          <button className="exp-header-btn" aria-label="More options">
-            <MoreHorizontal size={22} />
+          <button
+            className="exp-header-btn"
+            aria-label="Audio Studio & Master Equalizer"
+            onClick={() => setIsStudioOpen(true)}
+            title="Audio Studio & Master Equalizer"
+          >
+            <Sliders size={20} />
           </button>
         </div>
 
@@ -318,6 +325,11 @@ export default function PlayerBar({ seekTo }) {
   const setVideoDisplayMode = usePlayerStore((s) => s.setVideoDisplayMode)
   const isLyricsOpen = usePlayerStore((s) => s.isLyricsOpen)
   const toggleLyrics = usePlayerStore((s) => s.toggleLyrics)
+  const toggleStudio = usePlayerStore((s) => s.toggleStudio)
+  const isStudioOpen = usePlayerStore((s) => s.isStudioOpen)
+  const sleepTimerMinutes = usePlayerStore((s) => s.sleepTimerMinutes)
+  const playbackSpeed = usePlayerStore((s) => s.playbackSpeed)
+  const eqPreset = usePlayerStore((s) => s.eqPreset)
 
   if (!track) return null
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0
@@ -387,6 +399,21 @@ export default function PlayerBar({ seekTo }) {
               aria-label="Live Audio Spectrum Visualizer"
             >
               <Activity size={18} />
+            </button>
+
+            <button
+              className={`spb-btn spb-studio-btn ${isStudioOpen || sleepTimerMinutes || playbackSpeed !== 1.0 || eqPreset !== 'flat' ? 'studio-active' : ''}`}
+              onClick={(e) => {
+                e.stopPropagation()
+                toggleStudio()
+              }}
+              title="Audio Studio & Master Equalizer"
+              aria-label="Audio Studio & Master Equalizer"
+            >
+              <Sliders size={18} />
+              {(sleepTimerMinutes || playbackSpeed !== 1.0 || eqPreset !== 'flat') && (
+                <span className="spb-studio-glow-dot" />
+              )}
             </button>
 
             {track.isYouTube && (

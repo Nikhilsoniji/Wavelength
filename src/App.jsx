@@ -20,6 +20,7 @@ import AlbumArt from './components/AlbumArt'
 import YouTubeMusicBrowser from './components/YouTubeMusicBrowser'
 import MusicLaunchpad from './components/MusicLaunchpad'
 import SpotifyChannel from './components/SpotifyChannel'
+import AudioStudioModal from './components/AudioStudioModal'
 import {
   Sparkles,
   Search,
@@ -38,6 +39,7 @@ import {
   Mic2,
   SkipForward,
   Rocket,
+  Sliders,
 } from 'lucide-react'
 
 const AI_CARDS = [
@@ -74,6 +76,7 @@ const QUICK_FILTERS = [
   { id: 'all', label: 'All Hits' },
   { id: 'spotify', label: '🟢 Spotify' },
   { id: 'launch', label: '🚀 Launchpad' },
+  { id: 'studio', label: '🎛️ Studio EQ' },
   { id: 'ytmusic', label: '🔴 YouTube Music' },
   { id: 'video', label: '📺 Live Video' },
   { id: 'offline', label: '⚡ Offline Ready' },
@@ -132,6 +135,12 @@ export default function App() {
   const isVideoMode = usePlayerStore((s) => s.isVideoMode)
   const toggleVideoMode = usePlayerStore((s) => s.toggleVideoMode)
   const currentUser = usePlayerStore((s) => s.currentUser)
+  const isStudioOpen = usePlayerStore((s) => s.isStudioOpen)
+  const setIsStudioOpen = usePlayerStore((s) => s.setIsStudioOpen)
+  const toggleStudio = usePlayerStore((s) => s.toggleStudio)
+  const sleepTimerMinutes = usePlayerStore((s) => s.sleepTimerMinutes)
+  const playbackSpeed = usePlayerStore((s) => s.playbackSpeed)
+  const eqPreset = usePlayerStore((s) => s.eqPreset)
 
   const fileInputRef = useRef(null)
 
@@ -245,6 +254,16 @@ export default function App() {
             title="YouTube Music Web Browser & Cloner"
           >
             <Youtube size={18} className="yt-icon-topbar" />
+          </button>
+          <button
+            className={`stitch-topbar-btn studio-topbar-btn ${isStudioOpen ? 'active' : ''}`}
+            onClick={() => toggleStudio()}
+            title="Audio Studio & Master Equalizer"
+          >
+            <Sliders size={18} className="studio-icon-topbar" />
+            {(sleepTimerMinutes || playbackSpeed !== 1.0 || eqPreset !== 'flat') && (
+              <span className="topbar-studio-dot" />
+            )}
           </button>
           <button
             className="stitch-topbar-btn"
@@ -456,6 +475,7 @@ export default function App() {
                   className={`filter-pill-btn ${activeFilter === f.id ? 'active' : ''}`}
                   onClick={() => {
                     setActiveFilter(f.id)
+                    if (f.id === 'studio') setIsStudioOpen(true)
                     if (f.id === 'spotify') setView('spotify')
                     if (f.id === 'radio') setView('radio')
                     if (f.id === 'ambient') setView('aidj')
@@ -715,6 +735,8 @@ export default function App() {
         isOpen={isYouTubeModalOpen}
         onClose={() => setIsYouTubeModalOpen(false)}
       />
+
+      <AudioStudioModal />
     </div>
   )
 }

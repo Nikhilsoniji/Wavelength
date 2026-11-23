@@ -76,6 +76,49 @@ export const usePlayerStore = create((set, get) => ({
   setIsLyricsOpen: (isOpen) => set({ isLyricsOpen: isOpen }),
   toggleLyrics: () => set((s) => ({ isLyricsOpen: !s.isLyricsOpen })),
 
+  // Audio Studio & Master Equalizer State
+  isStudioOpen: false,
+  setIsStudioOpen: (isOpen) => set({ isStudioOpen: isOpen }),
+  toggleStudio: () => set((s) => ({ isStudioOpen: !s.isStudioOpen })),
+
+  // Playback Speed & Pitch Control (Slowed+Reverb 0.85x, Nightcore 1.25x)
+  playbackSpeed: 1.0,
+  setPlaybackSpeed: (speed) => set({ playbackSpeed: Math.max(0.5, Math.min(2.0, speed)) }),
+
+  // 10-Band Master Parametric Equalizer (-12dB to +12dB)
+  eqPreset: 'flat',
+  eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  setEqBand: (index, gainDb) => {
+    set((state) => {
+      const updated = [...state.eqBands]
+      updated[index] = Math.max(-12, Math.min(12, gainDb))
+      return { eqBands: updated, eqPreset: 'custom' }
+    })
+  },
+  setEqPreset: (presetId, bands) => {
+    set({ eqPreset: presetId, eqBands: [...bands] })
+  },
+  resetEq: () => {
+    set({ eqPreset: 'flat', eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] })
+  },
+
+  // Smart Sleep Timer State & Actions
+  sleepTimerMinutes: null,
+  sleepTimerEndsAt: null,
+  setSleepTimer: (minutes) => {
+    if (!minutes) {
+      set({ sleepTimerMinutes: null, sleepTimerEndsAt: null })
+      return
+    }
+    if (minutes === 'endOfTrack') {
+      set({ sleepTimerMinutes: 'endOfTrack', sleepTimerEndsAt: null })
+      return
+    }
+    const endsAt = Date.now() + minutes * 60 * 1000
+    set({ sleepTimerMinutes: minutes, sleepTimerEndsAt: endsAt })
+  },
+  clearSleepTimer: () => set({ sleepTimerMinutes: null, sleepTimerEndsAt: null }),
+
   // Global Seek To Integration
   seekToHandler: null,
   setSeekToHandler: (fn) => set({ seekToHandler: fn }),
