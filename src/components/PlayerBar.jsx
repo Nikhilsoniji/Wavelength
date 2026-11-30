@@ -55,9 +55,27 @@ function ExpandedPlayer({ onClose, seekTo }) {
   const videoDisplayMode = usePlayerStore((s) => s.videoDisplayMode)
   const setVideoDisplayMode = usePlayerStore((s) => s.setVideoDisplayMode)
   const setIsLyricsOpen = usePlayerStore((s) => s.setIsLyricsOpen)
+  const isStudioOpen = usePlayerStore((s) => s.isStudioOpen)
   const setIsStudioOpen = usePlayerStore((s) => s.setIsStudioOpen)
+  const playbackSpeed = usePlayerStore((s) => s.playbackSpeed)
+  const eqPreset = usePlayerStore((s) => s.eqPreset)
+  const sleepTimerMinutes = usePlayerStore((s) => s.sleepTimerMinutes)
   const [liked, setLiked] = useState(false)
   const videoSlotRef = useRef(null)
+
+  const hasStudioFx = Boolean(sleepTimerMinutes || playbackSpeed !== 1.0 || eqPreset !== 'flat')
+
+  // Close expanded player on Escape (when Audio Studio is not open above it)
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && !isStudioOpen) {
+        if (isVideoMode) setVideoDisplayMode('pip')
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isStudioOpen, isVideoMode, setVideoDisplayMode, onClose])
 
   // Measure slot and mount YouTube iframe into expanded view
   useEffect(() => {
@@ -122,12 +140,13 @@ function ExpandedPlayer({ onClose, seekTo }) {
             </div>
           </div>
           <button
-            className="exp-header-btn"
+            className={`exp-header-btn spb-studio-btn ${hasStudioFx ? 'studio-active' : ''}`}
             aria-label="Audio Studio & Master Equalizer"
             onClick={() => setIsStudioOpen(true)}
             title="Audio Studio & Master Equalizer"
           >
             <Sliders size={20} />
+            {hasStudioFx && <span className="spb-studio-glow-dot" />}
           </button>
         </div>
 

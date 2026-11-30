@@ -18,7 +18,7 @@ export default function VideoStreamPlayer() {
 
   // Measure anchor rect and sync with YouTube host container
   useEffect(() => {
-    if (!isVideoMode) return youtubePlayer.setVideoMode('audio')
+    if (!isVideoMode || !track?.isYouTube) return youtubePlayer.setVideoMode('audio')
     if (videoDisplayMode === 'fullscreen') return youtubePlayer.setVideoMode('fullscreen')
 
     if (videoDisplayMode === 'pip' && pipAnchorRef.current) {

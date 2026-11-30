@@ -35,6 +35,37 @@ const initialQueue = initialTracks.map((t) => t.id)
 const initialTracksById = buildTracksMap(initialTracks)
 const initialQueueMap = buildQueueMap(initialQueue)
 
+const AUDIO_PREFS_KEY = 'wavelength_audio_prefs'
+
+function loadAudioPrefs() {
+  if (typeof localStorage === 'undefined') return {}
+  try {
+    const raw = localStorage.getItem(AUDIO_PREFS_KEY)
+    return raw ? JSON.parse(raw) : {}
+  } catch {
+    return {}
+  }
+}
+
+function saveAudioPrefs(state) {
+  if (typeof localStorage === 'undefined') return
+  try {
+    localStorage.setItem(
+      AUDIO_PREFS_KEY,
+      JSON.stringify({
+        volume: state.volume,
+        shuffle: state.shuffle,
+        repeat: state.repeat,
+        playbackSpeed: state.playbackSpeed,
+        eqPreset: state.eqPreset,
+        eqBands: state.eqBands,
+      })
+    )
+  } catch {}
+}
+
+const savedPrefs = loadAudioPrefs()
+
 // This store is the single source of truth for "what should be playing."
 // The actual <audio> element (in useAudioEngine) reads from and writes back
 // to this store, so any component — the mini player bar, the queue, a track
@@ -56,10 +87,10 @@ export const usePlayerStore = create((set, get) => ({
   isPlaying: false,
   currentTime: 0,
   duration: initialTracks[0]?.duration || 180,
-  volume: 0.8,
+  volume: typeof savedPrefs.volume === 'number' ? savedPrefs.volume : 0.8,
   muted: false,
-  shuffle: false,
-  repeat: 'off', // 'off' | 'all' | 'one'
+  shuffle: Boolean(savedPrefs.shuffle),
+  repeat: savedPrefs.repeat || 'off', // 'off' | 'all' | 'one'
   searchQuery: '',
   savedPlaylists: [],
   isOnline: typeof navigator !== 'undefined' && typeof navigator.onLine === 'boolean' ? navigator.onLine : true,
@@ -82,24 +113,32 @@ export const usePlayerStore = create((set, get) => ({
   toggleStudio: () => set((s) => ({ isStudioOpen: !s.isStudioOpen })),
 
   // Playback Speed & Pitch Control (Slowed+Reverb 0.85x, Nightcore 1.25x)
-  playbackSpeed: 1.0,
-  setPlaybackSpeed: (speed) => set({ playbackSpeed: Math.max(0.5, Math.min(2.0, speed)) }),
+  playbackSpeed: typeof savedPrefs.playbackSpeed === 'number' ? savedPrefs.playbackSpeed : 1.0,
+  setPlaybackSpeed: (speed) => {
+    set({ playbackSpeed: Math.max(0.5, Math.min(2.0, speed)) })
+    saveAudioPrefs(get())
+  },
 
   // 10-Band Master Parametric Equalizer (-12dB to +12dB)
-  eqPreset: 'flat',
-  eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  eqPreset: savedPrefs.eqPreset || 'flat',
+  eqBands: Array.isArray(savedPrefs.eqBands) && savedPrefs.eqBands.length === 10
+    ? savedPrefs.eqBands
+    : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   setEqBand: (index, gainDb) => {
     set((state) => {
       const updated = [...state.eqBands]
       updated[index] = Math.max(-12, Math.min(12, gainDb))
       return { eqBands: updated, eqPreset: 'custom' }
     })
+    saveAudioPrefs(get())
   },
   setEqPreset: (presetId, bands) => {
     set({ eqPreset: presetId, eqBands: [...bands] })
+    saveAudioPrefs(get())
   },
   resetEq: () => {
     set({ eqPreset: 'flat', eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] })
+    saveAudioPrefs(get())
   },
 
   // Smart Sleep Timer State & Actions
@@ -235,14 +274,22 @@ export const usePlayerStore = create((set, get) => ({
 
   setTime: (t) => set({ currentTime: t }),
   setDuration: (d) => set({ duration: d }),
-  setVolume: (v) => set({ volume: v, muted: v === 0 }),
+  setVolume: (v) => {
+    set({ volume: v, muted: v === 0 })
+    saveAudioPrefs(get())
+  },
   toggleMute: () => set((s) => ({ muted: !s.muted })),
 
-  toggleShuffle: () => set((s) => ({ shuffle: !s.shuffle })),
-  cycleRepeat: () =>
+  toggleShuffle: () => {
+    set((s) => ({ shuffle: !s.shuffle }))
+    saveAudioPrefs(get())
+  },
+  cycleRepeat: () => {
     set((s) => ({
       repeat: s.repeat === 'off' ? 'all' : s.repeat === 'all' ? 'one' : 'off',
-    })),
+    }))
+    saveAudioPrefs(get())
+  },
 
   // O(1) Queue indexing
   setQueue: (ids) => set({ queue: ids, queueIndexMap: buildQueueMap(ids) }),
@@ -288,6 +335,7 @@ export const usePlayerStore = create((set, get) => ({
   prev: () => {
     const { queue, queueIndexMap, currentId, currentTime } = get()
     if (currentTime > 3) {
+      get().seekTo(0)
       set({ currentTime: 0 })
       return
     }

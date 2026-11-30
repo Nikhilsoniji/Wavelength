@@ -60,7 +60,13 @@ export function useAudioEngine() {
 
   // Smart Sleep Timer Countdown & Volume Fade-out
   useEffect(() => {
-    if (!sleepTimerEndsAt) return
+    if (!sleepTimerEndsAt) {
+      // Restore configured volume if timer was cleared or expired after fading
+      const effectiveVolume = muted ? 0 : volume
+      if (audioRef.current) audioRef.current.volume = effectiveVolume
+      youtubePlayer.setVolume(effectiveVolume)
+      return
+    }
     const timer = setInterval(() => {
       const now = Date.now()
       const remainingMs = sleepTimerEndsAt - now
@@ -286,7 +292,7 @@ export function useAudioEngine() {
     try {
       navigator.mediaSession.setActionHandler('play', handlePlay)
       navigator.mediaSession.setActionHandler('pause', handlePause)
-      navigator.mediaSession.setActionHandler('previoustrack', handleNext)
+      navigator.mediaSession.setActionHandler('previoustrack', handlePrev)
       navigator.mediaSession.setActionHandler('nexttrack', handleNext)
       navigator.mediaSession.setActionHandler('seekto', handleSeek)
     } catch {}

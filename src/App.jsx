@@ -150,6 +150,37 @@ export default function App() {
     loadRadioStations()
   }, [loadSavedTracks, loadSavedPlaylists, loadRadioStations])
 
+  // Global desktop playback keyboard shortcuts (Space, M, Shift+ArrowLeft/Right)
+  useEffect(() => {
+    if (flowStep !== 'main') return
+    const handleKeyDown = (e) => {
+      const target = e.target
+      const tag = target?.tagName
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable
+      ) {
+        return
+      }
+      if (e.code === 'Space' && tag !== 'BUTTON' && tag !== 'A') {
+        e.preventDefault()
+        usePlayerStore.getState().toggle()
+      } else if ((e.key === 'm' || e.key === 'M') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        usePlayerStore.getState().toggleMute()
+      } else if (e.shiftKey && e.key === 'ArrowRight') {
+        e.preventDefault()
+        usePlayerStore.getState().next()
+      } else if (e.shiftKey && e.key === 'ArrowLeft') {
+        e.preventDefault()
+        usePlayerStore.getState().prev()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [flowStep])
+
   const handleFileUpload = (e) => {
     const file = e.target.files?.[0]
     if (file) {

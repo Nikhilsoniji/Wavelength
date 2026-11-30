@@ -9,6 +9,9 @@ let isReady = false
 let isScriptLoading = false
 let pendingVideoId = null
 let pendingPlay = false
+let pendingVolume = 0.8
+let pendingMuted = false
+let pendingPlaybackRate = 1.0
 let currentVideoId = null
 let callbacks = {
   onReady: null,
@@ -126,6 +129,9 @@ export const youtubePlayer = {
             iframeEl.style.display = 'block'
             iframeEl.style.border = 'none'
           }
+          youtubePlayer.setVolume(pendingVolume)
+          youtubePlayer.setMuted(pendingMuted)
+          youtubePlayer.setPlaybackRate(pendingPlaybackRate)
           if (callbacks.onReady) callbacks.onReady()
           if (pendingVideoId) {
             youtubePlayer.loadVideo(pendingVideoId, pendingPlay)
@@ -137,6 +143,9 @@ export const youtubePlayer = {
           if (e.data === window.YT.PlayerState.ENDED) {
             callbacks.onEnded?.()
           } else if (e.data === window.YT.PlayerState.PLAYING) {
+            if (pendingPlaybackRate !== 1.0) {
+              youtubePlayer.setPlaybackRate(pendingPlaybackRate)
+            }
             callbacks.onPlaying?.()
           } else if (e.data === window.YT.PlayerState.PAUSED) {
             callbacks.onPaused?.()
@@ -307,6 +316,7 @@ export const youtubePlayer = {
   },
 
   setVolume: (fraction) => {
+    pendingVolume = fraction
     if (isReady && player && typeof player.setVolume === 'function') {
       try {
         const vol = Math.max(0, Math.min(100, Math.round(fraction * 100)))
@@ -318,6 +328,7 @@ export const youtubePlayer = {
   },
 
   setPlaybackRate: (rate) => {
+    pendingPlaybackRate = rate
     if (isReady && player && typeof player.setPlaybackRate === 'function') {
       try {
         player.setPlaybackRate(rate)
@@ -328,6 +339,7 @@ export const youtubePlayer = {
   },
 
   setMuted: (muted) => {
+    pendingMuted = muted
     if (isReady && player) {
       try {
         if (muted && typeof player.mute === 'function') player.mute()

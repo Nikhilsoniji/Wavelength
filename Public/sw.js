@@ -52,7 +52,10 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse
         }).catch(() => {
-          return caches.match('/audio/wavelength-offline-melody.wav')
+          if (url.pathname.startsWith('/audio/') || url.pathname.endsWith('.wav')) {
+            return caches.match('/audio/wavelength-offline-melody.wav')
+          }
+          return Response.error()
         })
       })
     )
@@ -69,7 +72,7 @@ self.addEventListener('fetch', (event) => {
           return networkResponse
         })
         .catch(() => {
-          return caches.match('/index.html') || caches.match('/')
+          return caches.match('/index.html').then((res) => res || caches.match('/'))
         })
     )
     return

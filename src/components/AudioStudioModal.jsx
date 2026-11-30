@@ -77,6 +77,18 @@ export default function AudioStudioModal() {
     return () => clearInterval(timer)
   }, [sleepTimerEndsAt])
 
+  // Close on Escape key
+  useEffect(() => {
+    if (!isStudioOpen) return
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsStudioOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isStudioOpen, setIsStudioOpen])
+
   if (!isStudioOpen) return null
 
   // Format SVG curve points
