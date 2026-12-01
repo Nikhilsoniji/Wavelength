@@ -21,6 +21,7 @@ import YouTubeMusicBrowser from './components/YouTubeMusicBrowser'
 import MusicLaunchpad from './components/MusicLaunchpad'
 import SpotifyChannel from './components/SpotifyChannel'
 import AudioStudioModal from './components/AudioStudioModal'
+import ImmersiveMode from './components/ImmersiveMode'
 import {
   Sparkles,
   Search,
@@ -74,6 +75,8 @@ const AI_CARDS = [
 
 const QUICK_FILTERS = [
   { id: 'all', label: 'All Hits' },
+  { id: 'immerse', label: '✨ Immerse' },
+  { id: 'favorites', label: '❤️ Favorites' },
   { id: 'spotify', label: '🟢 Spotify' },
   { id: 'launch', label: '🚀 Launchpad' },
   { id: 'studio', label: '🎛️ Studio EQ' },
@@ -141,6 +144,8 @@ export default function App() {
   const sleepTimerMinutes = usePlayerStore((s) => s.sleepTimerMinutes)
   const playbackSpeed = usePlayerStore((s) => s.playbackSpeed)
   const eqPreset = usePlayerStore((s) => s.eqPreset)
+  const likedIds = usePlayerStore((s) => s.likedIds)
+  const setIsImmersiveMode = usePlayerStore((s) => s.setIsImmersiveMode)
 
   const fileInputRef = useRef(null)
 
@@ -169,6 +174,8 @@ export default function App() {
         usePlayerStore.getState().toggle()
       } else if ((e.key === 'm' || e.key === 'M') && !e.metaKey && !e.ctrlKey && !e.altKey) {
         usePlayerStore.getState().toggleMute()
+      } else if ((e.key === 'i' || e.key === 'I') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        usePlayerStore.getState().toggleImmersiveMode()
       } else if (e.shiftKey && e.key === 'ArrowRight') {
         e.preventDefault()
         usePlayerStore.getState().next()
@@ -206,6 +213,9 @@ export default function App() {
   }
 
   const recentTracks = useMemo(() => {
+    if (activeFilter === 'favorites') {
+      return library.filter((t) => likedIds.includes(t.id)).slice(0, 20)
+    }
     if (activeFilter === 'video') {
       return library.filter((t) => t.isVideoStream).slice(0, 10)
     }
@@ -219,7 +229,7 @@ export default function App() {
       return library.filter((t) => t.category === 'Hollywood').slice(0, 10)
     }
     return library.slice(0, 10)
-  }, [library, activeFilter])
+  }, [library, activeFilter, likedIds])
 
   return (
     <div className="stitch-shell">
@@ -505,6 +515,10 @@ export default function App() {
                   key={f.id}
                   className={`filter-pill-btn ${activeFilter === f.id ? 'active' : ''}`}
                   onClick={() => {
+                    if (f.id === 'immerse') {
+                      setIsImmersiveMode(true)
+                      return
+                    }
                     setActiveFilter(f.id)
                     if (f.id === 'studio') setIsStudioOpen(true)
                     if (f.id === 'spotify') setView('spotify')
@@ -768,6 +782,7 @@ export default function App() {
       />
 
       <AudioStudioModal />
+      <ImmersiveMode />
     </div>
   )
 }

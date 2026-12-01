@@ -36,6 +36,34 @@ const initialTracksById = buildTracksMap(initialTracks)
 const initialQueueMap = buildQueueMap(initialQueue)
 
 const AUDIO_PREFS_KEY = 'wavelength_audio_prefs'
+const LIKED_TRACKS_KEY = 'wavelength_liked_tracks'
+
+export const LISTENING_MODES = [
+  { id: 'studio', label: 'Studio', icon: '🎚️', speed: 1.0, eqPreset: 'flat', bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+  { id: 'bass', label: 'Bass Club', icon: '💥', speed: 1.0, eqPreset: 'bass', bands: [8, 7, 5, 2, 0, 0, 0, 0, 1, 2] },
+  { id: 'spatial', label: '3D Spatial', icon: '🎧', speed: 1.0, eqPreset: 'spatial', bands: [4, 3, 2, 1, 0, 1, 3, 5, 6, 7] },
+  { id: 'slowed', label: 'Slowed', icon: '🌙', speed: 0.85, eqPreset: 'acoustic', bands: [3, 4, 5, 4, 2, 1, 1, 2, 3, 3] },
+  { id: 'nightcore', label: 'Nightcore', icon: '⚡', speed: 1.25, eqPreset: 'edm', bands: [7, 6, 4, 1, -1, -2, 2, 5, 6, 7] },
+  { id: 'mellow', label: 'Late Night', icon: '🕯️', speed: 1.0, eqPreset: 'mellow', bands: [2, 2, 1, 0, 0, -1, -2, -3, -5, -7] },
+]
+
+function loadLikedIds() {
+  if (typeof localStorage === 'undefined') return []
+  try {
+    const raw = localStorage.getItem(LIKED_TRACKS_KEY)
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function saveLikedIds(ids) {
+  if (typeof localStorage === 'undefined') return
+  try {
+    localStorage.setItem(LIKED_TRACKS_KEY, JSON.stringify(ids))
+  } catch {}
+}
 
 function loadAudioPrefs() {
   if (typeof localStorage === 'undefined') return {}
@@ -111,6 +139,38 @@ export const usePlayerStore = create((set, get) => ({
   isStudioOpen: false,
   setIsStudioOpen: (isOpen) => set({ isStudioOpen: isOpen }),
   toggleStudio: () => set((s) => ({ isStudioOpen: !s.isStudioOpen })),
+
+  // Immersive Zen Music Mode
+  isImmersiveMode: false,
+  setIsImmersiveMode: (isOpen) => set({ isImmersiveMode: isOpen }),
+  toggleImmersiveMode: () => set((s) => ({ isImmersiveMode: !s.isImmersiveMode })),
+
+  // Persisted Favorites / Liked Tracks
+  likedIds: loadLikedIds(),
+  toggleLike: (trackId) => {
+    if (!trackId) return
+    set((state) => {
+      const exists = state.likedIds.includes(trackId)
+      const nextIds = exists
+        ? state.likedIds.filter((id) => id !== trackId)
+        : [trackId, ...state.likedIds]
+      saveLikedIds(nextIds)
+      return { likedIds: nextIds }
+    })
+  },
+  isLiked: (trackId) => get().likedIds.includes(trackId),
+
+  // One-Tap Listening Mode Switcher
+  applyListeningMode: (modeId) => {
+    const mode = LISTENING_MODES.find((m) => m.id === modeId)
+    if (!mode) return
+    set({
+      playbackSpeed: mode.speed,
+      eqPreset: mode.eqPreset,
+      eqBands: [...mode.bands],
+    })
+    saveAudioPrefs(get())
+  },
 
   // Playback Speed & Pitch Control (Slowed+Reverb 0.85x, Nightcore 1.25x)
   playbackSpeed: typeof savedPrefs.playbackSpeed === 'number' ? savedPrefs.playbackSpeed : 1.0,

@@ -7840,3 +7840,284 @@ img{display:block;max-width:100%}
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ===== LISTENING MODES STRIP & IMMERSIVE MUSIC MODE ===== */
+.exp-header-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.exp-modes-strip {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0 14px;
+  margin-bottom: 4px;
+}
+
+.exp-modes-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.exp-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 6px 11px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+
+.exp-mode-pill:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-primary);
+}
+
+.exp-mode-pill.active {
+  background: linear-gradient(135deg, rgba(0, 242, 254, 0.22), rgba(79, 172, 254, 0.16));
+  border-color: rgba(0, 242, 254, 0.5);
+  color: #00f2fe;
+  box-shadow: 0 0 12px rgba(0, 242, 254, 0.18);
+}
+
+.spb-immerse-btn:hover {
+  color: #00f2fe;
+}
+
+.immersive-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  background: #06060a;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: fadeIn 0.28s var(--ease-out) both;
+}
+
+.immersive-ambient-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  transition: background 0.6s ease;
+}
+
+.immersive-3d-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.immersive-shell {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 1080px;
+  height: 100%;
+  margin: 0 auto;
+  padding: max(18px, calc(var(--safe-top) + 10px)) max(20px, var(--safe-right)) max(24px, calc(var(--safe-bottom) + 12px)) max(20px, var(--safe-left));
+}
+
+.immersive-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.immersive-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: var(--text-primary);
+}
+
+.immersive-live-tag {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(250, 45, 72, 0.25);
+  color: #ff5c72;
+  font-size: 9px;
+}
+
+.immersive-modes-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+
+.immersive-modes-row::-webkit-scrollbar {
+  display: none;
+}
+
+.immersive-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.immersive-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.immersive-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  transform: translateY(-1px);
+}
+
+.immersive-close-btn:hover {
+  background: rgba(250, 45, 72, 0.25);
+  border-color: rgba(250, 45, 72, 0.5);
+}
+
+.immersive-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 0;
+  padding: 12px 0;
+}
+
+.immersive-art-stage {
+  border-radius: 28px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  transition: transform 0.4s var(--ease-out);
+}
+
+.immersive-art-stage.playing {
+  transform: scale(1.03);
+}
+
+.immersive-track-meta {
+  text-align: center;
+  max-width: 600px;
+}
+
+.immersive-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.immersive-title {
+  font-size: clamp(20px, 3vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: #fff;
+  margin: 0;
+}
+
+.immersive-artist {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin: 4px 0 0;
+}
+
+.immersive-lyric-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 90%;
+  padding: 8px 16px;
+  border-radius: var(--radius-full);
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(0, 242, 254, 0.25);
+  color: #e2f9ff;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.immersive-lyric-pill:hover {
+  border-color: rgba(0, 242, 254, 0.55);
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.immersive-spectrum-box {
+  width: 100%;
+  max-width: 680px;
+}
+
+.immersive-controls-dock {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  background: rgba(16, 16, 22, 0.65);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-xl);
+  padding: 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.immersive-seek-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.immersive-transport-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+@media (max-width: 640px) {
+  .immersive-modes-row {
+    order: 3;
+    width: 100%;
+  }
+  .immersive-transport-row {
+    gap: 14px;
+  }
+}

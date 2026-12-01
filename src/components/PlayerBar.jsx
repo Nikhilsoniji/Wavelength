@@ -20,8 +20,9 @@ import {
   Mic2,
   Activity,
   Sliders,
+  Sparkles,
 } from 'lucide-react'
-import { usePlayerStore } from '../store/usePlayerStore'
+import { usePlayerStore, LISTENING_MODES } from '../store/usePlayerStore'
 import { youtubePlayer } from '../utils/youtubePlayer'
 import AlbumArt from './AlbumArt'
 import WaveformSeek from './WaveformSeek'
@@ -60,8 +61,13 @@ function ExpandedPlayer({ onClose, seekTo }) {
   const playbackSpeed = usePlayerStore((s) => s.playbackSpeed)
   const eqPreset = usePlayerStore((s) => s.eqPreset)
   const sleepTimerMinutes = usePlayerStore((s) => s.sleepTimerMinutes)
-  const [liked, setLiked] = useState(false)
+  const likedIds = usePlayerStore((s) => s.likedIds)
+  const toggleLike = usePlayerStore((s) => s.toggleLike)
+  const applyListeningMode = usePlayerStore((s) => s.applyListeningMode)
+  const setIsImmersiveMode = usePlayerStore((s) => s.setIsImmersiveMode)
   const videoSlotRef = useRef(null)
+
+  const liked = track ? likedIds.includes(track.id) : false
 
   const hasStudioFx = Boolean(sleepTimerMinutes || playbackSpeed !== 1.0 || eqPreset !== 'flat')
 
@@ -139,15 +145,28 @@ function ExpandedPlayer({ onClose, seekTo }) {
               {isVideoMode && track.isYouTube ? 'VIDEO STREAM' : 'NOW PLAYING'}
             </div>
           </div>
-          <button
-            className={`exp-header-btn spb-studio-btn ${hasStudioFx ? 'studio-active' : ''}`}
-            aria-label="Audio Studio & Master Equalizer"
-            onClick={() => setIsStudioOpen(true)}
-            title="Audio Studio & Master Equalizer"
-          >
-            <Sliders size={20} />
-            {hasStudioFx && <span className="spb-studio-glow-dot" />}
-          </button>
+          <div className="exp-header-actions-group">
+            <button
+              className="exp-header-btn"
+              aria-label="Enter Immersive Mode"
+              onClick={() => {
+                onClose()
+                setIsImmersiveMode(true)
+              }}
+              title="Immersive Zen Music Mode (I)"
+            >
+              <Sparkles size={19} />
+            </button>
+            <button
+              className={`exp-header-btn spb-studio-btn ${hasStudioFx ? 'studio-active' : ''}`}
+              aria-label="Audio Studio & Master Equalizer"
+              onClick={() => setIsStudioOpen(true)}
+              title="Audio Studio & Master Equalizer"
+            >
+              <Sliders size={20} />
+              {hasStudioFx && <span className="spb-studio-glow-dot" />}
+            </button>
+          </div>
         </div>
 
         {/* Audio / Video Switcher Toggle */}
@@ -171,6 +190,23 @@ function ExpandedPlayer({ onClose, seekTo }) {
             </div>
           </div>
         )}
+
+        {/* Quick Listening Modes Strip */}
+        <div className="exp-modes-strip" role="group" aria-label="Listening Modes">
+          {LISTENING_MODES.map((m) => {
+            const isActive = eqPreset === m.eqPreset && Math.abs(playbackSpeed - m.speed) < 0.01
+            return (
+              <button
+                key={m.id}
+                className={`exp-mode-pill ${isActive ? 'active' : ''}`}
+                onClick={() => applyListeningMode(m.id)}
+              >
+                <span>{m.icon}</span>
+                <span>{m.label}</span>
+              </button>
+            )
+          })}
+        </div>
 
         {/* Album Art / Video Slot */}
         <div className="exp-art-wrapper">
@@ -211,7 +247,7 @@ function ExpandedPlayer({ onClose, seekTo }) {
           </div>
           <button
             className={`exp-like-btn ${liked ? 'liked' : ''}`}
-            onClick={() => setLiked(!liked)}
+            onClick={() => toggleLike(track.id)}
             aria-label={liked ? 'Unlike' : 'Like'}
           >
             <Heart size={24} fill={liked ? 'var(--accent)' : 'none'} color={liked ? 'var(--accent)' : 'currentColor'} />
@@ -418,6 +454,18 @@ export default function PlayerBar({ seekTo }) {
               aria-label="Live Audio Spectrum Visualizer"
             >
               <Activity size={18} />
+            </button>
+
+            <button
+              className="spb-btn spb-immerse-btn"
+              onClick={(e) => {
+                e.stopPropagation()
+                usePlayerStore.getState().setIsImmersiveMode(true)
+              }}
+              title="Immersive Zen Music Mode (I)"
+              aria-label="Immersive Zen Music Mode"
+            >
+              <Sparkles size={18} />
             </button>
 
             <button
