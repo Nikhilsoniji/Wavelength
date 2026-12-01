@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Sparkles, Disc, ArrowRight, Download, Headphones } from 'lucide-react'
+import { Disc, ArrowRight, Download, Headphones } from 'lucide-react'
 import { WavelengthLogo } from './RealLogos'
 
 export default function OnboardingScreen({ onComplete, onDownload }) {

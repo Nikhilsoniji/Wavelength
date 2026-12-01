@@ -1,6 +1,3 @@
-import { useMemo } from 'react'
-import { waveformFor } from '../data/tracks'
-
 export default function WaveformSeek({ trackId, currentTime, duration, isLive, onSeek }) {
   const hasSeekableDuration = Number.isFinite(duration) && duration > 0
   const progress = hasSeekableDuration ? currentTime / duration : 0

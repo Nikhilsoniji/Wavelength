@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect } from 'react'
 import {
   X,
   Sliders,
@@ -6,12 +6,8 @@ import {
   RotateCcw,
   Clock,
   Zap,
-  Volume2,
   Check,
-  Disc,
-  Headphones,
   Moon,
-  Flame,
 } from 'lucide-react'
 import { usePlayerStore } from '../store/usePlayerStore'
 import { haptics } from '../utils/haptics'

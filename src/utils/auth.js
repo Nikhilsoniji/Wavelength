@@ -1,4 +1,4 @@
-import { saveUserRecord, getUserByEmail, getUserById, getAllUsers } from './db.js'
+import { saveUserRecord, getUserByEmail, getAllUsers } from './db.js'
 
 const LOCAL_STORAGE_SESSION_KEY = 'wavelength_active_user'
 const PASSWORD_SALT = '::wavelength_offline_crypto_salt_v3::'

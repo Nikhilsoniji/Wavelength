@@ -10,7 +10,6 @@ import {
   Youtube,
   Play,
   Pause,
-  Music,
   LayoutGrid,
   List,
 } from 'lucide-react'

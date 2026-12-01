@@ -10,11 +10,8 @@ import {
   Sliders,
   Volume2,
   Headphones,
-  ListPlus,
-  RefreshCw,
 } from 'lucide-react'
 import { haptics } from '../utils/haptics'
-import AlbumArt from './AlbumArt'
 
 const MOOD_PRESETS = [
   { id: 'all', label: 'All Hits & Mixes', icon: '✨' },

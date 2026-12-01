@@ -47,52 +47,40 @@ export const LISTENING_MODES = [
   { id: 'mellow', label: 'Late Night', icon: '🕯️', speed: 1.0, eqPreset: 'mellow', bands: [2, 2, 1, 0, 0, -1, -2, -3, -5, -7] },
 ]
 
-function loadLikedIds() {
-  if (typeof localStorage === 'undefined') return []
+function readJson(key, fallback) {
+  if (typeof localStorage === 'undefined') return fallback
   try {
-    const raw = localStorage.getItem(LIKED_TRACKS_KEY)
-    const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed : []
+    const raw = localStorage.getItem(key)
+    return raw ? JSON.parse(raw) : fallback
   } catch {
-    return []
+    return fallback
   }
 }
 
-function saveLikedIds(ids) {
+function writeJson(key, value) {
   if (typeof localStorage === 'undefined') return
   try {
-    localStorage.setItem(LIKED_TRACKS_KEY, JSON.stringify(ids))
+    localStorage.setItem(key, JSON.stringify(value))
   } catch {}
 }
 
-function loadAudioPrefs() {
-  if (typeof localStorage === 'undefined') return {}
-  try {
-    const raw = localStorage.getItem(AUDIO_PREFS_KEY)
-    return raw ? JSON.parse(raw) : {}
-  } catch {
-    return {}
-  }
+function loadLikedIds() {
+  const parsed = readJson(LIKED_TRACKS_KEY, [])
+  return Array.isArray(parsed) ? parsed : []
 }
 
 function saveAudioPrefs(state) {
-  if (typeof localStorage === 'undefined') return
-  try {
-    localStorage.setItem(
-      AUDIO_PREFS_KEY,
-      JSON.stringify({
-        volume: state.volume,
-        shuffle: state.shuffle,
-        repeat: state.repeat,
-        playbackSpeed: state.playbackSpeed,
-        eqPreset: state.eqPreset,
-        eqBands: state.eqBands,
-      })
-    )
-  } catch {}
+  writeJson(AUDIO_PREFS_KEY, {
+    volume: state.volume,
+    shuffle: state.shuffle,
+    repeat: state.repeat,
+    playbackSpeed: state.playbackSpeed,
+    eqPreset: state.eqPreset,
+    eqBands: state.eqBands,
+  })
 }
 
-const savedPrefs = loadAudioPrefs()
+const savedPrefs = readJson(AUDIO_PREFS_KEY, {})
 
 // This store is the single source of truth for "what should be playing."
 // The actual <audio> element (in useAudioEngine) reads from and writes back
@@ -154,7 +142,7 @@ export const usePlayerStore = create((set, get) => ({
       const nextIds = exists
         ? state.likedIds.filter((id) => id !== trackId)
         : [trackId, ...state.likedIds]
-      saveLikedIds(nextIds)
+      writeJson(LIKED_TRACKS_KEY, nextIds)
       return { likedIds: nextIds }
     })
   },

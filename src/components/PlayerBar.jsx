@@ -13,7 +13,6 @@ import {
   Repeat,
   Repeat1,
   ChevronDown,
-  MoreHorizontal,
   Tv,
   Music,
   Maximize2,

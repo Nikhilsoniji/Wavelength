@@ -1,17 +1,14 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState } from 'react'
 import {
   Youtube,
-  Globe,
   ArrowLeft,
   ArrowRight,
   RotateCw,
-  Search,
   ExternalLink,
   Play,
   Plus,
   Check,
   Sparkles,
-  Tv,
   ListMusic,
   Lock,
   Flame,
