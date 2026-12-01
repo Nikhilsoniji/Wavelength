@@ -83,6 +83,7 @@ function SortableRow({ id, track, index, onRemove }) {
 
 export default function Queue() {
   const queue = usePlayerStore((s) => s.queue)
+  const queueIndexMap = usePlayerStore((s) => s.queueIndexMap)
   const tracksById = usePlayerStore((s) => s.tracksById)
   const currentId = usePlayerStore((s) => s.currentId)
   const isPlaying = usePlayerStore((s) => s.isPlaying)
@@ -104,13 +105,13 @@ export default function Queue() {
     return tracksById.get(currentId) || null
   }, [tracksById, currentId])
 
-  // Split queue into Now Playing & Upcoming Tracks
+  // Split queue into Now Playing & Upcoming Tracks in O(N) with O(1) index lookup
   const upcomingIds = useMemo(() => {
     if (!currentId) return queue
-    const idx = queue.indexOf(currentId)
+    const idx = queueIndexMap?.get(currentId) ?? queue.indexOf(currentId)
     if (idx === -1) return queue
     return [...queue.slice(idx + 1), ...queue.slice(0, idx)]
-  }, [queue, currentId])
+  }, [queue, queueIndexMap, currentId])
 
   const upcomingTracks = useMemo(() => {
     return upcomingIds.map((id) => tracksById.get(id)).filter(Boolean)
@@ -119,8 +120,8 @@ export default function Queue() {
   const handleDragEnd = (event) => {
     const { active, over } = event
     if (!over || active.id === over.id) return
-    const oldIndex = queue.indexOf(active.id)
-    const newIndex = queue.indexOf(over.id)
+    const oldIndex = queueIndexMap?.get(active.id) ?? queue.indexOf(active.id)
+    const newIndex = queueIndexMap?.get(over.id) ?? queue.indexOf(over.id)
     if (oldIndex !== -1 && newIndex !== -1) {
       setQueue(arrayMove(queue, oldIndex, newIndex))
     }

@@ -81,6 +81,28 @@ function saveAudioPrefs(state) {
 }
 
 const savedPrefs = readJson(AUDIO_PREFS_KEY, {})
+const initialLikedIds = loadLikedIds()
+
+// O(K) incremental merge using existing O(1) tracksById Map
+function mergeNewTracks(state, incomingTracks, append = false) {
+  if (!Array.isArray(incomingTracks) || incomingTracks.length === 0) {
+    return { newTracks: [], library: state.library, tracksById: state.tracksById }
+  }
+  const newTracks = []
+  const updatedMap = new Map(state.tracksById)
+  for (let i = 0; i < incomingTracks.length; i++) {
+    const raw = incomingTracks[i]
+    if (!raw || !raw.id || updatedMap.has(raw.id)) continue
+    const enriched = enrichTrackMetadata(raw)
+    updatedMap.set(enriched.id, enriched)
+    newTracks.push(enriched)
+  }
+  if (newTracks.length === 0) {
+    return { newTracks, library: state.library, tracksById: state.tracksById }
+  }
+  const library = append ? [...state.library, ...newTracks] : [...newTracks, ...state.library]
+  return { newTracks, library, tracksById: updatedMap }
+}
 
 // This store is the single source of truth for "what should be playing."
 // The actual <audio> element (in useAudioEngine) reads from and writes back
@@ -133,20 +155,27 @@ export const usePlayerStore = create((set, get) => ({
   setIsImmersiveMode: (isOpen) => set({ isImmersiveMode: isOpen }),
   toggleImmersiveMode: () => set((s) => ({ isImmersiveMode: !s.isImmersiveMode })),
 
-  // Persisted Favorites / Liked Tracks
-  likedIds: loadLikedIds(),
+  // Persisted Favorites / Liked Tracks (O(1) Set lookup)
+  likedIds: initialLikedIds,
+  likedSet: new Set(initialLikedIds),
   toggleLike: (trackId) => {
     if (!trackId) return
     set((state) => {
-      const exists = state.likedIds.includes(trackId)
+      const nextSet = new Set(state.likedSet)
+      const exists = nextSet.has(trackId)
+      if (exists) {
+        nextSet.delete(trackId)
+      } else {
+        nextSet.add(trackId)
+      }
       const nextIds = exists
         ? state.likedIds.filter((id) => id !== trackId)
         : [trackId, ...state.likedIds]
       writeJson(LIKED_TRACKS_KEY, nextIds)
-      return { likedIds: nextIds }
+      return { likedIds: nextIds, likedSet: nextSet }
     })
   },
-  isLiked: (trackId) => get().likedIds.includes(trackId),
+  isLiked: (trackId) => get().likedSet.has(trackId),
 
   // One-Tap Listening Mode Switcher
   applyListeningMode: (modeId) => {
@@ -369,13 +398,18 @@ export const usePlayerStore = create((set, get) => ({
 
   next: () => {
     const { queue, queueIndexMap, currentId, shuffle } = get()
+    if (queue.length === 0) return
+    const idx = queueIndexMap?.get(currentId) ?? queue.indexOf(currentId)
     if (shuffle) {
-      const others = queue.filter((id) => id !== currentId)
-      const randomId = others[Math.floor(Math.random() * others.length)] ?? currentId
-      set({ currentId: randomId, currentTime: 0, isPlaying: true })
+      if (queue.length === 1) {
+        set({ currentId: queue[0], currentTime: 0, isPlaying: true })
+        return
+      }
+      let nextIdx = Math.floor(Math.random() * (queue.length - 1))
+      if (idx !== -1 && nextIdx >= idx) nextIdx++
+      set({ currentId: queue[nextIdx], currentTime: 0, isPlaying: true })
       return
     }
-    const idx = queueIndexMap?.get(currentId) ?? queue.indexOf(currentId)
     const nextId = queue[(idx + 1) % queue.length]
     set({ currentId: nextId, currentTime: 0, isPlaying: true })
   },
@@ -447,15 +481,11 @@ export const usePlayerStore = create((set, get) => ({
       })
 
       set((state) => {
-        const existingIds = new Set(state.library.map((t) => t.id))
-        const newTracks = allPlaylistTracks.filter((t) => !existingIds.has(t.id)).map(enrichTrackMetadata)
-        const updatedLibrary = newTracks.length > 0 ? [...newTracks, ...state.library] : state.library
-        const updatedMap = newTracks.length > 0 ? buildTracksMap(updatedLibrary) : state.tracksById
-
+        const merged = mergeNewTracks(state, allPlaylistTracks)
         return {
           savedPlaylists: playlists,
-          library: updatedLibrary,
-          tracksById: updatedMap,
+          library: merged.library,
+          tracksById: merged.tracksById,
         }
       })
     } catch (err) {
@@ -473,16 +503,12 @@ export const usePlayerStore = create((set, get) => ({
       set((state) => {
         const existing = state.savedPlaylists.filter((p) => p.id !== playlist.id)
         const updatedPlaylists = [playlist, ...existing]
-
-        const existingIds = new Set(state.library.map((t) => t.id))
-        const newTracks = (playlist.tracks || []).filter((t) => !existingIds.has(t.id)).map(enrichTrackMetadata)
-        const updatedLibrary = newTracks.length > 0 ? [...newTracks, ...state.library] : state.library
-        const updatedMap = newTracks.length > 0 ? buildTracksMap(updatedLibrary) : state.tracksById
+        const merged = mergeNewTracks(state, playlist.tracks)
 
         return {
           savedPlaylists: updatedPlaylists,
-          library: updatedLibrary,
-          tracksById: updatedMap,
+          library: merged.library,
+          tracksById: merged.tracksById,
         }
       })
     } catch (err) {
@@ -502,17 +528,13 @@ export const usePlayerStore = create((set, get) => ({
     }
 
     const playlistTracks = targetPlaylist.tracks.map(enrichTrackMetadata)
-    const existingIds = new Set(library.map((t) => t.id))
-    const missingTracks = playlistTracks.filter((t) => !existingIds.has(t.id))
-    const updatedLibrary = missingTracks.length > 0 ? [...missingTracks, ...library] : library
-    const updatedMap = missingTracks.length > 0 ? buildTracksMap(updatedLibrary) : tracksById
-
+    const merged = mergeNewTracks({ library, tracksById }, playlistTracks)
     const queue = playlistTracks.map((t) => t.id)
     const startTrack = playlistTracks[startTrackIndex] || playlistTracks[0]
 
     set({
-      library: updatedLibrary,
-      tracksById: updatedMap,
+      library: merged.library,
+      tracksById: merged.tracksById,
       queue,
       queueIndexMap: buildQueueMap(queue),
       currentId: startTrack.id,
@@ -559,13 +581,11 @@ export const usePlayerStore = create((set, get) => ({
     await savePlaylistRecord(playlistEntity)
 
     set((state) => {
-      const existingIds = new Set(state.library.map((t) => t.id))
-      const newTracks = enrichedTracks.filter((t) => !existingIds.has(t.id))
-
       const existingPlaylists = state.savedPlaylists.filter((p) => p.id !== playlistEntity.id)
       const updatedPlaylists = [playlistEntity, ...existingPlaylists]
+      const merged = mergeNewTracks(state, enrichedTracks)
 
-      if (newTracks.length === 0) {
+      if (merged.newTracks.length === 0) {
         if (autoPlay && enrichedTracks[0]) {
           const queue = enrichedTracks.map((t) => t.id)
           return {
@@ -577,20 +597,16 @@ export const usePlayerStore = create((set, get) => ({
             currentTime: 0,
           }
         }
-        return {
-          savedPlaylists: updatedPlaylists,
-        }
+        return { savedPlaylists: updatedPlaylists }
       }
 
-      const updatedLibrary = [...newTracks, ...state.library]
-      const updatedMap = buildTracksMap(updatedLibrary)
-      const firstId = newTracks[0]?.id || state.currentId
-      const queue = autoPlay ? enrichedTracks.map((t) => t.id) : updatedLibrary.map((t) => t.id)
+      const firstId = merged.newTracks[0]?.id || state.currentId
+      const queue = autoPlay ? enrichedTracks.map((t) => t.id) : merged.library.map((t) => t.id)
 
       return {
         savedPlaylists: updatedPlaylists,
-        library: updatedLibrary,
-        tracksById: updatedMap,
+        library: merged.library,
+        tracksById: merged.tracksById,
         queue,
         queueIndexMap: buildQueueMap(queue),
         currentId: autoPlay ? firstId : state.currentId,
@@ -692,16 +708,13 @@ export const usePlayerStore = create((set, get) => ({
       if (!fetchedStations || fetchedStations.length === 0) return
 
       set((state) => {
-        const existingIds = new Set(state.library.map((t) => t.id))
-        const newStations = fetchedStations.filter((s) => !existingIds.has(s.id)).map(enrichTrackMetadata)
-        if (newStations.length === 0) return {}
+        const merged = mergeNewTracks(state, fetchedStations, true)
+        if (merged.newTracks.length === 0) return {}
 
-        const updatedLibrary = [...state.library, ...newStations]
-        const updatedMap = buildTracksMap(updatedLibrary)
-        const queue = updatedLibrary.map((t) => t.id)
+        const queue = merged.library.map((t) => t.id)
         return {
-          library: updatedLibrary,
-          tracksById: updatedMap,
+          library: merged.library,
+          tracksById: merged.tracksById,
           queue,
           queueIndexMap: buildQueueMap(queue),
         }

@@ -145,6 +145,7 @@ export default function App() {
   const playbackSpeed = usePlayerStore((s) => s.playbackSpeed)
   const eqPreset = usePlayerStore((s) => s.eqPreset)
   const likedIds = usePlayerStore((s) => s.likedIds)
+  const tracksById = usePlayerStore((s) => s.tracksById)
   const setIsImmersiveMode = usePlayerStore((s) => s.setIsImmersiveMode)
 
   const fileInputRef = useRef(null)
@@ -196,7 +197,30 @@ export default function App() {
     }
   }
 
-  // Flow Routing
+  const recentTracks = useMemo(() => {
+    if (activeFilter === 'favorites') {
+      const favs = []
+      for (let i = 0; i < likedIds.length && favs.length < 20; i++) {
+        const t = tracksById.get(likedIds[i])
+        if (t) favs.push(t)
+      }
+      return favs
+    }
+    const takeFirst = (pred) => {
+      const out = []
+      for (let i = 0; i < library.length && out.length < 10; i++) {
+        if (pred(library[i])) out.push(library[i])
+      }
+      return out
+    }
+    if (activeFilter === 'video') return takeFirst((t) => t.isVideoStream)
+    if (activeFilter === 'offline') return takeFirst((t) => t.isOfflineReady || t.isUploaded || t.src || t.blob)
+    if (activeFilter === 'bollywood') return takeFirst((t) => t.category === 'Bollywood')
+    if (activeFilter === 'hollywood') return takeFirst((t) => t.category === 'Hollywood')
+    return library.slice(0, 10)
+  }, [library, activeFilter, likedIds, tracksById])
+
+  // Flow Routing (kept below all hooks to satisfy Rules of Hooks)
   if (flowStep === 'landing') {
     return <LandingPage onBack={() => updateFlowStep('main')} />
   }
@@ -211,25 +235,6 @@ export default function App() {
   if (flowStep === 'auth') {
     return <AuthScreen onComplete={() => updateFlowStep('main')} />
   }
-
-  const recentTracks = useMemo(() => {
-    if (activeFilter === 'favorites') {
-      return library.filter((t) => likedIds.includes(t.id)).slice(0, 20)
-    }
-    if (activeFilter === 'video') {
-      return library.filter((t) => t.isVideoStream).slice(0, 10)
-    }
-    if (activeFilter === 'offline') {
-      return library.filter((t) => t.isOfflineReady || t.isUploaded || t.src || t.blob).slice(0, 10)
-    }
-    if (activeFilter === 'bollywood') {
-      return library.filter((t) => t.category === 'Bollywood').slice(0, 10)
-    }
-    if (activeFilter === 'hollywood') {
-      return library.filter((t) => t.category === 'Hollywood').slice(0, 10)
-    }
-    return library.slice(0, 10)
-  }, [library, activeFilter, likedIds])
 
   return (
     <div className="stitch-shell">

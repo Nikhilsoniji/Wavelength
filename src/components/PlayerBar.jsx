@@ -60,13 +60,13 @@ function ExpandedPlayer({ onClose, seekTo }) {
   const playbackSpeed = usePlayerStore((s) => s.playbackSpeed)
   const eqPreset = usePlayerStore((s) => s.eqPreset)
   const sleepTimerMinutes = usePlayerStore((s) => s.sleepTimerMinutes)
-  const likedIds = usePlayerStore((s) => s.likedIds)
+  const likedSet = usePlayerStore((s) => s.likedSet)
   const toggleLike = usePlayerStore((s) => s.toggleLike)
   const applyListeningMode = usePlayerStore((s) => s.applyListeningMode)
   const setIsImmersiveMode = usePlayerStore((s) => s.setIsImmersiveMode)
   const videoSlotRef = useRef(null)
 
-  const liked = track ? likedIds.includes(track.id) : false
+  const liked = track ? likedSet.has(track.id) : false
 
   const hasStudioFx = Boolean(sleepTimerMinutes || playbackSpeed !== 1.0 || eqPreset !== 'flat')
 

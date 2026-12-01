@@ -31,12 +31,15 @@ export async function fetchIndianRadioStations() {
         isLive: true,
       }))
 
-    // Combine fetched stations with seeds to guarantee at least valid playable URLs
+    // Combine fetched stations with seeds in O(N + M) using Sets
     const combined = [...fetchedStations]
-    // Add seeds if missing
+    const seenIds = new Set(combined.map((s) => s.id))
+    const seenTitles = new Set(combined.map((s) => s.title))
     radioSeeds.forEach((seed) => {
-      if (!combined.some((s) => s.id === seed.id || s.title === seed.title)) {
+      if (!seenIds.has(seed.id) && !seenTitles.has(seed.title)) {
         combined.unshift(seed)
+        seenIds.add(seed.id)
+        seenTitles.add(seed.title)
       }
     })
 

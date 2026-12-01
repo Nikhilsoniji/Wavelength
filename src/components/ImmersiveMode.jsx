@@ -50,7 +50,7 @@ export default function ImmersiveMode() {
   const repeat = usePlayerStore((s) => s.repeat)
   const cycleRepeat = usePlayerStore((s) => s.cycleRepeat)
   const seekTo = usePlayerStore((s) => s.seekTo)
-  const likedIds = usePlayerStore((s) => s.likedIds)
+  const likedSet = usePlayerStore((s) => s.likedSet)
   const toggleLike = usePlayerStore((s) => s.toggleLike)
   const eqPreset = usePlayerStore((s) => s.eqPreset)
   const playbackSpeed = usePlayerStore((s) => s.playbackSpeed)
@@ -91,7 +91,7 @@ export default function ImmersiveMode() {
 
   if (!isImmersiveMode || !track) return null
 
-  const isLiked = likedIds.includes(track.id)
+  const isLiked = likedSet.has(track.id)
   const activeIdx = getActiveLineIndex(lyrics, currentTime)
   const activeLyric = activeIdx >= 0 ? lyrics[activeIdx]?.text : null
   const VolumeIcon = muted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2
