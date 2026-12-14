@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "node scratch/test-all-phases.js",
     "diagnose": "node scratch/diagnose-all.js",
     "mobile": "npm --prefix mobile start",
     "mobile:build:android": "npm --prefix mobile run build:android",
