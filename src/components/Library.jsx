@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import { usePlayerStore } from '../store/usePlayerStore'
+import { getDatabaseStats, saveYouTubeTracks } from '../utils/db'
 import { haptics } from '../utils/haptics'
 import TrackRow from './TrackRow'
 import SearchBar from './SearchBar'
@@ -12,7 +13,23 @@ import {
   Pause,
   LayoutGrid,
   List,
+  Table2,
+  Database,
+  RefreshCw,
+  Heart,
+  Trash2,
+  HardDriveDownload,
+  ArrowUpDown,
 } from 'lucide-react'
+
+function getTrackSource(track) {
+  if (track.isVideoStream) return 'Live Video'
+  if (track.isLive) return 'Live Radio'
+  if (track.isYouTube) return 'YouTube'
+  if (track.isUploaded) return 'Local Upload'
+  if (track.isOfflineReady) return 'Offline WAV'
+  return 'Catalog'
+}
 
 export default function Library({ onOpenYouTubeModal }) {
   const library = usePlayerStore((s) => s.library)
@@ -23,8 +40,23 @@ export default function Library({ onOpenYouTubeModal }) {
   const searchQuery = usePlayerStore((s) => s.searchQuery)
   const savedPlaylists = usePlayerStore((s) => s.savedPlaylists)
   const playPlaylist = usePlayerStore((s) => s.playPlaylist)
+  const likedSet = usePlayerStore((s) => s.likedSet)
+  const toggleLike = usePlayerStore((s) => s.toggleLike)
+  const saveTrackToDb = usePlayerStore((s) => s.saveTrackToDb)
+  const deleteTrack = usePlayerStore((s) => s.deleteTrack)
 
   const [activeCategoryFilter, setActiveCategoryFilter] = useState('all')
+  const [sortBy, setSortBy] = useState({ key: 'index', dir: 'asc' })
+  const [dbStats, setDbStats] = useState({
+    connected: false,
+    dbName: 'wavelength_db',
+    version: 3,
+    tracksCount: 0,
+    playlistsCount: 0,
+    usersCount: 0,
+    dbTrackIds: new Set(),
+  })
+  const [isSyncingDb, setIsSyncingDb] = useState(false)
   const [viewMode, setViewMode] = useState(() => {
     try {
       return localStorage.getItem('wavelength_library_view') || 'grid'
@@ -32,6 +64,17 @@ export default function Library({ onOpenYouTubeModal }) {
       return 'grid'
     }
   })
+
+  const refreshDbStats = useCallback(async () => {
+    try {
+      const stats = await getDatabaseStats()
+      setDbStats(stats)
+    } catch {}
+  }, [])
+
+  useEffect(() => {
+    refreshDbStats()
+  }, [refreshDbStats, library.length, savedPlaylists.length])
 
   const activePlaylist = savedPlaylists.find((p) => p.id === activeCategoryFilter)
 
@@ -81,6 +124,47 @@ export default function Library({ onOpenYouTubeModal }) {
 
     return { offline, bollywood, hollywood, video }
   }, [library])
+
+  const sortedTableRows = useMemo(() => {
+    if (sortBy.key === 'index') return filtered
+    const copy = [...filtered]
+    const dir = sortBy.dir === 'asc' ? 1 : -1
+    copy.sort((a, b) => {
+      if (sortBy.key === 'duration') {
+        return ((a.duration || 0) - (b.duration || 0)) * dir
+      }
+      const va =
+        sortBy.key === 'source'
+          ? getTrackSource(a)
+          : String(a[sortBy.key] || '')
+      const vb =
+        sortBy.key === 'source'
+          ? getTrackSource(b)
+          : String(b[sortBy.key] || '')
+      return va.localeCompare(vb) * dir
+    })
+    return copy
+  }, [filtered, sortBy])
+
+  const handleSort = (key) => {
+    setSortBy((prev) =>
+      prev.key === key
+        ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
+        : { key, dir: 'asc' }
+    )
+  }
+
+  const handleSyncAllToDb = async () => {
+    setIsSyncingDb(true)
+    haptics.impact()
+    try {
+      const cleanRecords = filtered.map(({ blobUrl, ...rest }) => rest)
+      await saveYouTubeTracks(cleanRecords)
+      await refreshDbStats()
+    } finally {
+      setIsSyncingDb(false)
+    }
+  }
 
   const handleToggleView = (mode) => {
     haptics.impact()
@@ -140,6 +224,15 @@ export default function Library({ onOpenYouTubeModal }) {
             >
               <List size={15} />
               <span className="view-toggle-text">List</span>
+            </button>
+            <button
+              className={`lib-view-toggle-btn ${viewMode === 'table' ? 'active' : ''}`}
+              onClick={() => handleToggleView('table')}
+              title="Switch to Database Table View"
+              aria-label="Table View"
+            >
+              <Table2 size={15} />
+              <span className="view-toggle-text">Table</span>
             </button>
           </div>
         </div>
@@ -309,6 +402,187 @@ export default function Library({ onOpenYouTubeModal }) {
               </div>
             )
           })}
+        </div>
+      ) : viewMode === 'table' ? (
+        /* DB-Connected Full Data Table View */
+        <div className="lib-table-section">
+          <div className="lib-db-status-bar">
+            <div className="lib-db-status-left">
+              <span className={`lib-db-pill ${dbStats.connected ? 'connected' : ''}`}>
+                <Database size={13} />
+                <span>
+                  {dbStats.connected
+                    ? `DB Connected: ${dbStats.dbName} v${dbStats.version}`
+                    : 'DB Unavailable'}
+                </span>
+              </span>
+              <span className="lib-db-metric">
+                <strong>{dbStats.tracksCount}</strong> Tracks in DB
+              </span>
+              <span className="lib-db-metric">
+                <strong>{dbStats.playlistsCount}</strong> Playlists
+              </span>
+              <span className="lib-db-metric">
+                <strong>{dbStats.usersCount}</strong> Users
+              </span>
+              <span className="lib-db-metric">
+                <strong>{likedSet.size}</strong> Favorites
+              </span>
+            </div>
+            <div className="lib-db-status-actions">
+              <button
+                className="lib-db-action-btn"
+                onClick={handleSyncAllToDb}
+                disabled={isSyncingDb || filtered.length === 0}
+                title="Sync visible tracks into IndexedDB"
+              >
+                <HardDriveDownload size={14} />
+                <span>{isSyncingDb ? 'Syncing...' : 'Sync Visible to DB'}</span>
+              </button>
+              <button
+                className="lib-db-action-btn secondary"
+                onClick={refreshDbStats}
+                title="Refresh IndexedDB stats"
+                aria-label="Refresh DB"
+              >
+                <RefreshCw size={14} />
+              </button>
+            </div>
+          </div>
+
+          <div className="lib-table-scroll">
+            <table className="lib-data-table">
+              <thead>
+                <tr>
+                  <th onClick={() => handleSort('index')}>#</th>
+                  <th onClick={() => handleSort('title')}>
+                    <span className="th-sort">Track <ArrowUpDown size={12} /></span>
+                  </th>
+                  <th onClick={() => handleSort('album')}>
+                    <span className="th-sort">Album <ArrowUpDown size={12} /></span>
+                  </th>
+                  <th onClick={() => handleSort('genre')}>
+                    <span className="th-sort">Genre <ArrowUpDown size={12} /></span>
+                  </th>
+                  <th onClick={() => handleSort('source')}>
+                    <span className="th-sort">Source <ArrowUpDown size={12} /></span>
+                  </th>
+                  <th>DB Status</th>
+                  <th onClick={() => handleSort('duration')}>
+                    <span className="th-sort">Duration <ArrowUpDown size={12} /></span>
+                  </th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedTableRows.map((track, idx) => {
+                  const isThisPlaying = isPlaying && currentId === track.id
+                  const inDb = dbStats.dbTrackIds.has(track.id)
+                  const isFav = likedSet.has(track.id)
+                  const source = getTrackSource(track)
+
+                  return (
+                    <tr
+                      key={track.id}
+                      className={`lib-table-row ${isThisPlaying ? 'active' : ''}`}
+                      onClick={() => {
+                        haptics.impact()
+                        if (isThisPlaying) toggle()
+                        else play(track.id)
+                      }}
+                    >
+                      <td className="td-index">
+                        {isThisPlaying ? (
+                          <span className="table-live-dot" title="Playing" />
+                        ) : (
+                          idx + 1
+                        )}
+                      </td>
+                      <td className="td-track">
+                        <div className="td-track-cell">
+                          <AlbumArt
+                            hue={track.hue || 260}
+                            thumbnail={track.thumbnail || track.cover}
+                            size={38}
+                            rounded={8}
+                            spinning={false}
+                          />
+                          <div className="td-track-text">
+                            <span className="td-track-title">{track.title}</span>
+                            <span className="td-track-artist">
+                              {track.artist} • <code>{track.id}</code>
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="td-muted">{track.album || '—'}</td>
+                      <td>
+                        <span className="lib-table-badge">{track.genre || track.category || 'Music'}</span>
+                      </td>
+                      <td>
+                        <span className="lib-table-badge source">{source}</span>
+                      </td>
+                      <td>
+                        <span className={`lib-table-badge ${inDb ? 'db-saved' : 'db-catalog'}`}>
+                          {inDb ? '● IndexedDB' : 'Catalog'}
+                        </span>
+                      </td>
+                      <td className="td-mono">
+                        {track.isLive ? 'LIVE' : track.formattedDuration || '0:00'}
+                      </td>
+                      <td className="td-actions" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          className="table-action-btn"
+                          onClick={() => (isThisPlaying ? toggle() : play(track.id))}
+                          title={isThisPlaying ? 'Pause' : 'Play'}
+                          aria-label={isThisPlaying ? 'Pause' : 'Play'}
+                        >
+                          {isThisPlaying ? <Pause size={14} /> : <Play size={14} />}
+                        </button>
+                        <button
+                          className={`table-action-btn ${isFav ? 'liked' : ''}`}
+                          onClick={() => toggleLike(track.id)}
+                          title={isFav ? 'Remove Favorite' : 'Add Favorite'}
+                          aria-label="Toggle Favorite"
+                        >
+                          <Heart
+                            size={14}
+                            fill={isFav ? 'var(--accent)' : 'none'}
+                            color={isFav ? 'var(--accent)' : 'currentColor'}
+                          />
+                        </button>
+                        {inDb ? (
+                          <button
+                            className="table-action-btn danger"
+                            onClick={async () => {
+                              await deleteTrack(track.id)
+                              await refreshDbStats()
+                            }}
+                            title="Remove from IndexedDB"
+                            aria-label="Remove from IndexedDB"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        ) : (
+                          <button
+                            className="table-action-btn"
+                            onClick={async () => {
+                              await saveTrackToDb(track)
+                              await refreshDbStats()
+                            }}
+                            title="Save to IndexedDB"
+                            aria-label="Save to IndexedDB"
+                          >
+                            <HardDriveDownload size={14} />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : (
         /* Classic List View */

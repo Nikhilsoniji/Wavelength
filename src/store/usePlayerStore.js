@@ -9,6 +9,7 @@ import {
   saveYouTubeTracks,
   deletePlaylistRecord,
   saveUploadedTrack,
+  saveTrackRecord,
   deleteUploadedTrack,
 } from '../utils/db.js'
 import { fetchYouTubePlaylist } from '../utils/youtube.js'
@@ -668,6 +669,16 @@ export const usePlayerStore = create((set, get) => ({
       })
     } catch (err) {
       console.error('Failed to add uploaded track:', err)
+    }
+  },
+
+  saveTrackToDb: async (track) => {
+    try {
+      await saveTrackRecord(track)
+      return true
+    } catch (err) {
+      console.error('Failed to save track to IndexedDB:', err)
+      return false
     }
   },
 

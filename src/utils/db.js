@@ -99,6 +99,71 @@ export async function saveYouTubeTracks(tracksArray) {
 export const deleteTrackRecord = deleteUploadedTrack
 
 /**
+ * Persists a single track metadata record into IndexedDB.
+ */
+export async function saveTrackRecord(track) {
+  if (!track || !track.id) return null
+  const db = await openDB()
+  const { blobUrl, ...cleanTrack } = track
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite')
+    tx.objectStore(STORE_NAME).put(cleanTrack)
+    tx.oncomplete = () => resolve(cleanTrack)
+    tx.onerror = () => reject(tx.error)
+  })
+}
+
+/**
+ * Reads live connection stats and stored track IDs from IndexedDB (wavelength_db).
+ */
+export async function getDatabaseStats() {
+  if (typeof indexedDB === 'undefined') {
+    return {
+      connected: false,
+      dbName: DB_NAME,
+      version: DB_VERSION,
+      tracksCount: 0,
+      playlistsCount: 0,
+      usersCount: 0,
+      dbTrackIds: new Set(),
+    }
+  }
+  const db = await openDB()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_NAME, PLAYLISTS_STORE, USERS_STORE], 'readonly')
+    const trackKeysReq = tx.objectStore(STORE_NAME).getAllKeys()
+    const plCountReq = tx.objectStore(PLAYLISTS_STORE).count()
+    const usersCountReq = tx.objectStore(USERS_STORE).count()
+
+    let trackKeys = []
+    let playlistsCount = 0
+    let usersCount = 0
+
+    trackKeysReq.onsuccess = () => {
+      trackKeys = trackKeysReq.result || []
+    }
+    plCountReq.onsuccess = () => {
+      playlistsCount = plCountReq.result || 0
+    }
+    usersCountReq.onsuccess = () => {
+      usersCount = usersCountReq.result || 0
+    }
+    tx.oncomplete = () => {
+      resolve({
+        connected: true,
+        dbName: DB_NAME,
+        version: db.version || DB_VERSION,
+        tracksCount: trackKeys.length,
+        playlistsCount,
+        usersCount,
+        dbTrackIds: new Set(trackKeys),
+      })
+    }
+    tx.onerror = () => reject(tx.error)
+  })
+}
+
+/**
  * Persists a playlist record forever into IndexedDB and localStorage backup.
  */
 export async function savePlaylistRecord(playlist) {
@@ -115,7 +180,7 @@ export async function savePlaylistRecord(playlist) {
 
   // 2. Primary IndexedDB write
   try {
-    if (typeof indexedDB === 'undefined') return user
+    if (typeof indexedDB === 'undefined') return
     const db = await openDB()
     await new Promise((resolve, reject) => {
       const tx = db.transaction(PLAYLISTS_STORE, 'readwrite')
