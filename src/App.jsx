@@ -22,6 +22,7 @@ import MusicLaunchpad from './components/MusicLaunchpad'
 import SpotifyChannel from './components/SpotifyChannel'
 import AudioStudioModal from './components/AudioStudioModal'
 import ImmersiveMode from './components/ImmersiveMode'
+import OpenWorldGame from './components/OpenWorldGame'
 import {
   Sparkles,
   Search,
@@ -41,6 +42,7 @@ import {
   SkipForward,
   Rocket,
   Sliders,
+  Gamepad2,
 } from 'lucide-react'
 
 const AI_CARDS = [
@@ -75,6 +77,7 @@ const AI_CARDS = [
 
 const QUICK_FILTERS = [
   { id: 'all', label: 'All Hits' },
+  { id: 'world', label: '🎮 3D World' },
   { id: 'immerse', label: '✨ Immerse' },
   { id: 'favorites', label: '❤️ Favorites' },
   { id: 'spotify', label: '🟢 Spotify' },
@@ -156,9 +159,9 @@ export default function App() {
     loadRadioStations()
   }, [loadSavedTracks, loadSavedPlaylists, loadRadioStations])
 
-  // Global desktop playback keyboard shortcuts (Space, M, Shift+ArrowLeft/Right)
+  // Global desktop playback keyboard shortcuts (Space, M, I, Shift+ArrowLeft/Right)
   useEffect(() => {
-    if (flowStep !== 'main') return
+    if (flowStep !== 'main' || view === 'world') return
     const handleKeyDown = (e) => {
       const target = e.target
       const tag = target?.tagName
@@ -187,7 +190,7 @@ export default function App() {
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [flowStep])
+  }, [flowStep, view])
 
   const handleFileUpload = (e) => {
     const file = e.target.files?.[0]
@@ -279,6 +282,13 @@ export default function App() {
             }
           >
             {isEffectiveOffline ? <WifiOff size={18} className="text-amber" /> : <Wifi size={18} />}
+          </button>
+          <button
+            className={`stitch-topbar-btn ${view === 'world' ? 'active' : ''}`}
+            onClick={() => setView('world')}
+            title="Sonic Horizon 3D Open World Game"
+          >
+            <Gamepad2 size={18} />
           </button>
           <button
             className={`stitch-topbar-btn launch-topbar-btn ${view === 'launch' ? 'active' : ''}`}
@@ -525,6 +535,7 @@ export default function App() {
                       return
                     }
                     setActiveFilter(f.id)
+                    if (f.id === 'world') setView('world')
                     if (f.id === 'studio') setIsStudioOpen(true)
                     if (f.id === 'spotify') setView('spotify')
                     if (f.id === 'radio') setView('radio')
@@ -773,6 +784,9 @@ export default function App() {
           <div className="stitch-view-page ytm-view-container">
             <YouTubeMusicBrowser />
           </div>
+        )}
+        {view === 'world' && (
+          <OpenWorldGame onExit={() => setView('library')} />
         )}
       </main>
 
