@@ -1,0 +1,46 @@
+-- Wavelength Laragon MySQL Schema
+-- Import into Laragon via HeidiSQL, phpMyAdmin, or MySQL CLI
+
+CREATE DATABASE IF NOT EXISTS `wavelength_db`
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE `wavelength_db`;
+
+CREATE TABLE IF NOT EXISTS `tracks` (
+  `id` VARCHAR(128) NOT NULL PRIMARY KEY,
+  `title` VARCHAR(255) NOT NULL,
+  `artist` VARCHAR(255) NOT NULL,
+  `album` VARCHAR(255) NOT NULL DEFAULT '',
+  `genre` VARCHAR(128) NOT NULL DEFAULT 'Music',
+  `category` VARCHAR(64) DEFAULT NULL,
+  `duration` INT NOT NULL DEFAULT 0,
+  `hue` SMALLINT DEFAULT 260,
+  `src` TEXT DEFAULT NULL,
+  `thumbnail` TEXT DEFAULT NULL,
+  `youtube_id` VARCHAR(64) DEFAULT NULL,
+  `is_youtube` TINYINT(1) NOT NULL DEFAULT 0,
+  `is_video_stream` TINYINT(1) NOT NULL DEFAULT 0,
+  `is_live` TINYINT(1) NOT NULL DEFAULT 0,
+  `is_offline_ready` TINYINT(1) NOT NULL DEFAULT 0,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `playlists` (
+  `id` VARCHAR(128) NOT NULL PRIMARY KEY,
+  `playlist_id` VARCHAR(128) DEFAULT NULL,
+  `title` VARCHAR(255) NOT NULL,
+  `author` VARCHAR(255) DEFAULT 'YouTube',
+  `thumbnail` TEXT DEFAULT NULL,
+  `track_count` INT NOT NULL DEFAULT 0,
+  `tracks_json` LONGTEXT NOT NULL,
+  `url` TEXT DEFAULT NULL,
+  `is_youtube` TINYINT(1) NOT NULL DEFAULT 1,
+  `saved_at` BIGINT NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `favorites` (
+  `track_id` VARCHAR(128) NOT NULL PRIMARY KEY,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

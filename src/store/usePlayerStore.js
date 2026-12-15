@@ -12,6 +12,11 @@ import {
   saveTrackRecord,
   deleteUploadedTrack,
 } from '../utils/db.js'
+import {
+  saveTrackToLaragon,
+  deleteTrackFromLaragon,
+  toggleFavoriteInLaragon,
+} from '../utils/laragonDb.js'
 import { fetchYouTubePlaylist } from '../utils/youtube.js'
 
 
@@ -173,6 +178,7 @@ export const usePlayerStore = create((set, get) => ({
         ? state.likedIds.filter((id) => id !== trackId)
         : [trackId, ...state.likedIds]
       writeJson(LIKED_TRACKS_KEY, nextIds)
+      toggleFavoriteInLaragon(trackId).catch(() => {})
       return { likedIds: nextIds, likedSet: nextSet }
     })
   },
@@ -675,6 +681,7 @@ export const usePlayerStore = create((set, get) => ({
   saveTrackToDb: async (track) => {
     try {
       await saveTrackRecord(track)
+      saveTrackToLaragon(track).catch(() => {})
       return true
     } catch (err) {
       console.error('Failed to save track to IndexedDB:', err)
@@ -685,6 +692,7 @@ export const usePlayerStore = create((set, get) => ({
   deleteTrack: async (id) => {
     try {
       await deleteUploadedTrack(id)
+      deleteTrackFromLaragon(id).catch(() => {})
 
       set((state) => {
         const target = state.tracksById.get(id) || state.library.find((t) => t.id === id)

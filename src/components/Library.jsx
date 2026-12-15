@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { usePlayerStore } from '../store/usePlayerStore'
 import { getDatabaseStats, saveYouTubeTracks } from '../utils/db'
+import { getLaragonStats, syncTracksToLaragon } from '../utils/laragonDb'
 import { haptics } from '../utils/haptics'
 import TrackRow from './TrackRow'
 import SearchBar from './SearchBar'
@@ -56,6 +57,11 @@ export default function Library({ onOpenYouTubeModal }) {
     usersCount: 0,
     dbTrackIds: new Set(),
   })
+  const [laragonStats, setLaragonStats] = useState({
+    connected: false,
+    tracksCount: 0,
+    dbTrackIds: new Set(),
+  })
   const [isSyncingDb, setIsSyncingDb] = useState(false)
   const [viewMode, setViewMode] = useState(() => {
     try {
@@ -67,8 +73,9 @@ export default function Library({ onOpenYouTubeModal }) {
 
   const refreshDbStats = useCallback(async () => {
     try {
-      const stats = await getDatabaseStats()
-      setDbStats(stats)
+      const [idb, laragon] = await Promise.all([getDatabaseStats(), getLaragonStats()])
+      setDbStats(idb)
+      setLaragonStats(laragon)
     } catch {}
   }, [])
 
@@ -159,7 +166,10 @@ export default function Library({ onOpenYouTubeModal }) {
     haptics.impact()
     try {
       const cleanRecords = filtered.map(({ blobUrl, ...rest }) => rest)
-      await saveYouTubeTracks(cleanRecords)
+      await Promise.all([
+        saveYouTubeTracks(cleanRecords),
+        syncTracksToLaragon(cleanRecords),
+      ])
       await refreshDbStats()
     } finally {
       setIsSyncingDb(false)
@@ -412,8 +422,19 @@ export default function Library({ onOpenYouTubeModal }) {
                 <Database size={13} />
                 <span>
                   {dbStats.connected
-                    ? `DB Connected: ${dbStats.dbName} v${dbStats.version}`
-                    : 'DB Unavailable'}
+                    ? `IndexedDB: ${dbStats.dbName} v${dbStats.version}`
+                    : 'IndexedDB Unavailable'}
+                </span>
+              </span>
+              <span
+                className={`lib-db-pill ${laragonStats.connected ? 'connected' : ''}`}
+                title="Start Laragon Apache + MySQL with C:\laragon\www\wavelength-api\index.php"
+              >
+                <Database size={13} />
+                <span>
+                  {laragonStats.connected
+                    ? `Laragon MySQL: ${laragonStats.tracksCount} synced`
+                    : 'Laragon MySQL: Offline'}
                 </span>
               </span>
               <span className="lib-db-metric">
@@ -477,7 +498,9 @@ export default function Library({ onOpenYouTubeModal }) {
               <tbody>
                 {sortedTableRows.map((track, idx) => {
                   const isThisPlaying = isPlaying && currentId === track.id
-                  const inDb = dbStats.dbTrackIds.has(track.id)
+                  const inIdb = dbStats.dbTrackIds.has(track.id)
+                  const inLaragon = laragonStats.dbTrackIds.has(track.id)
+                  const inDb = inIdb || inLaragon
                   const isFav = likedSet.has(track.id)
                   const source = getTrackSource(track)
 
@@ -524,7 +547,13 @@ export default function Library({ onOpenYouTubeModal }) {
                       </td>
                       <td>
                         <span className={`lib-table-badge ${inDb ? 'db-saved' : 'db-catalog'}`}>
-                          {inDb ? '● IndexedDB' : 'Catalog'}
+                          {inLaragon && inIdb
+                            ? '● MySQL + IDB'
+                            : inLaragon
+                            ? '● Laragon MySQL'
+                            : inIdb
+                            ? '● IndexedDB'
+                            : 'Catalog'}
                         </span>
                       </td>
                       <td className="td-mono">
