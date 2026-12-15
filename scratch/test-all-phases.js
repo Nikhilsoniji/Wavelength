@@ -313,6 +313,32 @@ await runTest('Phase 7: Config & Mobile', 'Vite, Vercel, Capacitor, and Expo con
   assert.equal(expoCfg.expo.name, 'Wavelength')
 })
 
+// ---------------------------------------------------------------------------
+// PHASE 8: UNIFIED DATA TYPES & SCHEMA VALIDATION
+// ---------------------------------------------------------------------------
+const { DATA_TYPES, isValidTrack, isValidPlaylist, isValidAudioPrefs } = await import(
+  '../src/data/types.js'
+)
+
+await runTest('Phase 8: Data Types', 'Unified types schema validates tracks, playlists, and audio prefs', () => {
+  assert.equal(DATA_TYPES.EqBandCount, 10)
+  assert.equal(isValidTrack(tracks[0]), true)
+  assert.equal(isValidTrack(null), false)
+  assert.equal(isValidPlaylist({ id: 'pl-1', title: 'Test', tracks: [tracks[0]] }), true)
+  const s = usePlayerStore.getState()
+  assert.equal(
+    isValidAudioPrefs({
+      volume: s.volume,
+      shuffle: s.shuffle,
+      repeat: s.repeat,
+      playbackSpeed: s.playbackSpeed,
+      eqPreset: s.eqPreset,
+      eqBands: s.eqBands,
+    }),
+    true
+  )
+})
+
 console.log('='.repeat(72))
 console.log(`ALL-PHASES TEST SUMMARY: ${passed} PASSED | ${failed} FAILED`)
 console.log('='.repeat(72))
