@@ -162,8 +162,9 @@ export default function LyricsView() {
   const hue = track.hue || 280
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0
 
-  const filteredLyrics = searchFilter.trim()
-    ? lyrics.filter((l) => l.text.toLowerCase().includes(searchFilter.toLowerCase().trim()))
+  const normalizedSearch = searchFilter.toLowerCase().trim()
+  const filteredLyrics = normalizedSearch
+    ? lyrics.filter((l) => l.text.toLowerCase().includes(normalizedSearch))
     : lyrics
 
   return (
