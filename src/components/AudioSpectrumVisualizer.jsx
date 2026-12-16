@@ -231,4 +231,3 @@ function AudioSpectrumVisualizer({
 }
 
 export default memo(AudioSpectrumVisualizer)
-

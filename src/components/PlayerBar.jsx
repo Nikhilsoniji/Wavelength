@@ -23,16 +23,10 @@ import {
 } from 'lucide-react'
 import { usePlayerStore, LISTENING_MODES } from '../store/usePlayerStore'
 import { youtubePlayer } from '../utils/youtubePlayer'
+import { formatLyricTime as fmt } from '../utils/lyricsParser'
 import AlbumArt from './AlbumArt'
 import WaveformSeek from './WaveformSeek'
 import AudioSpectrumVisualizer from './AudioSpectrumVisualizer'
-
-function fmt(s) {
-  if (!s || !Number.isFinite(s)) return '0:00'
-  const m = Math.floor(s / 60)
-  const sc = Math.floor(s % 60)
-  return `${m}:${String(sc).padStart(2, '0')}`
-}
 
 /* Expanded Full-Screen Player */
 function ExpandedPlayer({ onClose, seekTo }) {
@@ -522,4 +516,3 @@ export default function PlayerBar({ seekTo }) {
     </>
   )
 }
-

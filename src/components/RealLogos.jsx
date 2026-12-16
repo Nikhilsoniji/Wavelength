@@ -29,7 +29,7 @@ export function WavelengthLogo({ size = 32, glowing = true, className = '' }) {
       {/* Outer Holographic Glass Disc */}
       <circle cx="50" cy="50" r="46" fill="rgba(15, 17, 28, 0.7)" stroke="url(#wv-grad-1)" strokeWidth="2.5" />
       <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.08)" strokeDasharray="3 3" />
-      
+
       {/* Sonic Spectrum Waves forming the iconic 'W' */}
       <g filter="url(#wv-glow-filter)">
         {/* Wave Bar 1 */}

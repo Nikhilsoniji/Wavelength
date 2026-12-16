@@ -287,4 +287,3 @@ export async function getUserStats() {
     users: all.map(sanitizeUser),
   }
 }
-

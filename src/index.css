@@ -1635,7 +1635,6 @@ img{display:block;max-width:100%}
   }
 }
 
-
 /* === LANDING PAGE === */
 .landing-page-root{background:var(--bg-primary);min-height:100vh;min-height:100dvh}
 .landing-navbar{position:sticky;top:0;z-index:100;padding-top:var(--safe-top);background:rgba(10,10,10,0.85);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid var(--border)}
@@ -3912,11 +3911,11 @@ img{display:block;max-width:100%}
     right: 12px;
     width: min(260px, calc(100vw - 24px));
   }
-  
+
   .video-streams-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .stream-tab-switcher {
     flex-direction: column;
     align-items: stretch;
@@ -5082,12 +5081,6 @@ img{display:block;max-width:100%}
   }
 }
 
-
-
-
-
-
-
 /* === REAL-TIME AUDIO FREQUENCY SPECTRUM ANALYZER === */
 .exp-spectrum-wrapper {
   position: relative;
@@ -5191,7 +5184,6 @@ img{display:block;max-width:100%}
 .spb-spectrum-btn:hover {
   color: var(--accent);
 }
-
 
 /* ==========================================================================
    WAVELENGTH MUSIC LAUNCHPAD & RELEASE RADAR STYLES
@@ -5987,7 +5979,6 @@ img{display:block;max-width:100%}
   }
 }
 
-
 /* ==========================================================================
    WAVELENGTH SPOTIFY PREMIUM MASTER CHANNEL STYLES
    ========================================================================== */
@@ -6548,7 +6539,6 @@ img{display:block;max-width:100%}
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   }
 }
-
 
 /* ==========================================================================
    WAVELENGTH AI DJ & ADVANCED QUEUE SYSTEM STYLES
@@ -7114,7 +7104,6 @@ img{display:block;max-width:100%}
   color: var(--text-tertiary);
   margin: 0;
 }
-
 
 /* ==========================================================================
    WAVELENGTH LIBRARY DYNAMIC GRID VIEW STYLES

@@ -19,7 +19,6 @@ import {
 } from '../utils/laragonDb.js'
 import { fetchYouTubePlaylist } from '../utils/youtube.js'
 
-
 function buildTracksMap(list) {
   const map = new Map()
   for (let i = 0; i < list.length; i++) {

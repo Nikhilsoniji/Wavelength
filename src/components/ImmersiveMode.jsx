@@ -18,19 +18,12 @@ import {
 } from 'lucide-react'
 import { usePlayerStore, LISTENING_MODES } from '../store/usePlayerStore'
 import { getTrackLyrics, getSynchronousLyrics } from '../data/lyrics'
-import { getActiveLineIndex } from '../utils/lyricsParser'
+import { getActiveLineIndex, formatLyricTime as fmt } from '../utils/lyricsParser'
 import { haptics } from '../utils/haptics'
 import Hero3DVisualizer from './Hero3DVisualizer'
 import AudioSpectrumVisualizer from './AudioSpectrumVisualizer'
 import AlbumArt from './AlbumArt'
 import WaveformSeek from './WaveformSeek'
-
-function fmt(s) {
-  if (!s || !Number.isFinite(s)) return '0:00'
-  const m = Math.floor(s / 60)
-  const sc = Math.floor(s % 60)
-  return `${m}:${String(sc).padStart(2, '0')}`
-}
 
 export default function ImmersiveMode() {
   const isImmersiveMode = usePlayerStore((s) => s.isImmersiveMode)

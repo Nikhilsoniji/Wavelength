@@ -252,4 +252,3 @@ class AudioVisualizerEngine {
 }
 
 export const audioVisualizer = new AudioVisualizerEngine()
-

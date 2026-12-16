@@ -136,4 +136,3 @@ function TrackRow({ track, index, dragHandleProps, style }) {
 }
 
 export default memo(TrackRow)
-

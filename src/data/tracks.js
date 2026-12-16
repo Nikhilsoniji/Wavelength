@@ -517,4 +517,3 @@ export function waveformFor(trackId, bars = 64) {
   waveformCache.set(cacheKey, values)
   return values
 }
-
