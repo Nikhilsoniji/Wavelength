@@ -8,7 +8,7 @@ import { StatusBar, Style } from '@capacitor/status-bar'
 
 if (Capacitor.isNativePlatform()) {
   StatusBar.setStyle({ style: Style.Dark }).catch(() => {})
-  StatusBar.setBackgroundColor({ color: '#06060e' }).catch(() => {})
+  StatusBar.setBackgroundColor({ color: '#0b0b0c' }).catch(() => {})
   SplashScreen.hide().catch(() => {})
 }
 
