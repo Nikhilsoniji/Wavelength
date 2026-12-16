@@ -63,6 +63,11 @@ body {
   position: relative;
 }
 
+@keyframes auroraFloat {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(18px, -14px) scale(1.06); }
+}
+
 body::before,
 body::after {
   content: '';
@@ -71,20 +76,22 @@ body::after {
   pointer-events: none;
   z-index: 0;
   filter: blur(90px);
+  animation: auroraFloat 14s ease-in-out infinite;
 }
 body::before {
   top: -120px;
   right: -80px;
-  width: 520px;
-  height: 520px;
-  background: radial-gradient(circle, rgba(220, 38, 38, 0.24) 0%, rgba(244, 63, 94, 0.08) 55%, transparent 75%);
+  width: 540px;
+  height: 540px;
+  background: radial-gradient(circle, rgba(220, 38, 38, 0.25) 0%, rgba(244, 63, 94, 0.1) 55%, transparent 75%);
 }
 body::after {
   bottom: -100px;
   left: -100px;
-  width: 480px;
-  height: 480px;
-  background: radial-gradient(circle, rgba(239, 68, 68, 0.18) 0%, rgba(255, 228, 230, 0.35) 55%, transparent 75%);
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(239, 68, 68, 0.2) 0%, rgba(255, 228, 230, 0.4) 55%, transparent 75%);
+  animation-direction: reverse;
 }
 
 #root {
@@ -126,7 +133,7 @@ button:active:not(:disabled) { transform: scale(0.97); transition: transform 60m
 /* ===== SHELL & TOPBAR ===== */
 .stitch-shell {
   min-height: 100dvh;
-  background: linear-gradient(180deg, #ffffff 0%, #fff8f8 100%);
+  background: transparent;
   padding-top: calc(var(--topbar-height) + var(--safe-top));
   padding-bottom: calc(var(--player-bar-height) + var(--nav-height) + 28px + var(--safe-bottom));
 }
@@ -321,17 +328,21 @@ button:active:not(:disabled) { transform: scale(0.97); transition: transform 60m
 }
 .stitch-greeting-sub { font-size: 14px; color: var(--text-secondary); margin-top: 2px; }
 
-/* Hero Spatial Banner (Red & White Editorial) */
+/* Hero Spatial Banner (Red & White Glassy 3D) */
 .hero-spatial-banner {
   position: relative;
   border-radius: var(--radius-xl);
   overflow: hidden;
-  background: linear-gradient(135deg, #b91c1c 0%, #dc2626 52%, #ef4444 100%);
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.94) 0%, rgba(239, 68, 68, 0.88) 55%, rgba(244, 63, 94, 0.92) 100%);
+  backdrop-filter: blur(24px) saturate(180%);
   color: #ffffff;
   padding: 28px;
   margin-bottom: 20px;
-  box-shadow: var(--shadow-lg);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow:
+    0 24px 56px rgba(220, 38, 38, 0.28),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  transform-style: preserve-3d;
 }
 
 .hero-banner-backdrop { position: absolute; inset: 0; opacity: 0.28; pointer-events: none; }
@@ -1136,10 +1147,6 @@ button:active:not(:disabled) { transform: scale(0.97); transition: transform 60m
   50% { transform: translateY(-9px) rotateX(-2deg) rotateY(2deg); }
 }
 
-.stitch-shell {
-  background: transparent;
-}
-
 .stitch-topbar,
 .bottom-nav,
 .spb-bar,
@@ -1156,23 +1163,23 @@ button:active:not(:disabled) { transform: scale(0.97); transition: transform 60m
 .spotify-card,
 .launchpad-card,
 .about-card {
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.74);
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.88);
   box-shadow:
     0 14px 38px rgba(220, 38, 38, 0.1),
     0 4px 12px rgba(17, 24, 39, 0.05),
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
-.hero-spatial-banner {
-  background: linear-gradient(135deg, rgba(220, 38, 38, 0.92) 0%, rgba(239, 68, 68, 0.86) 55%, rgba(244, 63, 94, 0.9) 100%);
-  backdrop-filter: blur(24px) saturate(180%);
-  box-shadow:
-    0 24px 56px rgba(220, 38, 38, 0.28),
-    inset 0 1px 1px rgba(255, 255, 255, 0.55);
-  transform-style: preserve-3d;
+.hero-play-main-btn:hover,
+.lib-db-action-btn:hover:not(:disabled),
+.auth-submit-btn:hover,
+.spotify-submit-btn:hover,
+.cta-primary-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(220, 38, 38, 0.34);
 }
 
 /* Floating 3D Album View & Cards */
