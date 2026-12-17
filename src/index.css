@@ -826,46 +826,57 @@ button:active:not(:disabled) { transform: scale(0.97); transition: transform 60m
 }
 .table-action-btn:hover { background: var(--accent-soft); color: var(--accent); }
 
-/* ===== MINI PLAYER BAR & EXPANDED PLAYER ===== */
-.spb-bar {
+/* ===== MINI PLAYER BAR & EXPANDED PLAYER (CENTERED) ===== */
+.stitch-player-bar {
   position: fixed;
-  bottom: calc(var(--nav-height) + var(--safe-bottom) + 8px);
-  left: 12px;
-  right: 12px;
-  max-width: var(--content-max-width);
-  margin: 0 auto;
+  bottom: calc(var(--nav-height) + var(--safe-bottom) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(760px, calc(100% - 24px));
   z-index: 440;
+}
+
+.spb-inner,
+.spb-bar {
+  position: relative;
+  width: 100%;
   height: var(--player-bar-height);
-  padding: 0 14px;
+  padding: 0 16px;
   border-radius: var(--radius-xl);
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(20px);
-  border: 1px solid var(--border-red);
-  box-shadow: 0 10px 32px rgba(220, 38, 38, 0.14);
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 16px 40px rgba(220, 38, 38, 0.16),
+    0 4px 14px rgba(17, 24, 39, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-}
-
-.spb-progress-line {
-  position: absolute;
-  top: 0;
-  left: 16px;
-  right: 16px;
-  height: 2px;
-  background: #fee2e2;
-  border-radius: 2px;
   overflow: hidden;
 }
-.spb-progress-fill { height: 100%; background: var(--accent); }
 
+.spb-progress-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #dc2626, #ef4444);
+  border-radius: 3px;
+  transition: width 0.2s linear;
+}
+
+.spb-art { flex-shrink: 0; }
 .spb-track { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; cursor: pointer; }
-.spb-meta { min-width: 0; }
+.spb-meta { min-width: 0; flex: 1; }
+.spb-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .spb-title { font-size: 13px; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spb-live-chip { padding: 2px 6px; border-radius: var(--radius-full); background: #dc2626; color: #ffffff; font-size: 9px; font-weight: 800; flex-shrink: 0; }
 .spb-artist { font-size: 11px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.spb-controls { display: flex; align-items: center; gap: 6px; }
+.spb-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .spb-btn {
   position: relative;
   width: 34px;
@@ -893,29 +904,33 @@ button:active:not(:disabled) { transform: scale(0.97); transition: transform 60m
 }
 .spb-play-btn svg path, .spb-play-btn svg rect, .exp-play-btn svg path, .exp-play-btn svg rect { fill: #ffffff; }
 
-/* Expanded Player */
+/* Expanded Player (Centered in Middle) */
 .exp-overlay {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(17, 24, 39, 0.45);
-  backdrop-filter: blur(8px);
+  background: rgba(17, 24, 39, 0.42);
+  backdrop-filter: blur(10px);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
+  padding: 16px;
 }
 .exp-panel {
   width: 100%;
   max-width: 500px;
-  max-height: 95dvh;
+  max-height: 92dvh;
   overflow-y: auto;
-  background: #ffffff;
-  border: 1px solid var(--border-red);
-  border-bottom: none;
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  padding: 20px 22px calc(28px + var(--safe-bottom));
-  box-shadow: var(--shadow-lg);
-  animation: slideUp 0.3s var(--ease-out);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: var(--radius-xl);
+  padding: 22px 24px 26px;
+  box-shadow:
+    0 28px 60px rgba(220, 38, 38, 0.2),
+    0 8px 24px rgba(17, 24, 39, 0.12);
+  animation: fadeIn 0.25s var(--ease-out);
 }
 .exp-bg-art { display: none; }
 .exp-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
