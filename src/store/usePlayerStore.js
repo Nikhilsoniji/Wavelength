@@ -16,6 +16,8 @@ import {
   saveTrackToLaragon,
   deleteTrackFromLaragon,
   toggleFavoriteInLaragon,
+  savePlaylistToLaragon,
+  deletePlaylistFromLaragon,
 } from '../utils/laragonDb.js'
 import { fetchYouTubePlaylist } from '../utils/youtube.js'
 
@@ -538,6 +540,7 @@ export const usePlayerStore = create((set, get) => ({
   savePlaylist: async (playlist) => {
     try {
       await savePlaylistRecord(playlist)
+      savePlaylistToLaragon(playlist).catch(() => {})
       if (playlist.tracks && playlist.tracks.length > 0) {
         await saveYouTubeTracks(playlist.tracks)
       }
@@ -588,6 +591,7 @@ export const usePlayerStore = create((set, get) => ({
   deletePlaylist: async (playlistId) => {
     try {
       await deletePlaylistRecord(playlistId)
+      deletePlaylistFromLaragon(playlistId).catch(() => {})
 
       set((state) => ({
         savedPlaylists: state.savedPlaylists.filter((p) => p.id !== playlistId && p.playlistId !== playlistId),

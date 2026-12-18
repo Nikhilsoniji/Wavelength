@@ -90,3 +90,18 @@ export async function toggleFavoriteInLaragon(trackId) {
     body: JSON.stringify({ trackId }),
   })
 }
+
+export async function savePlaylistToLaragon(playlist) {
+  if (!playlist?.id) return null
+  return requestLaragon('save_playlist', {
+    method: 'POST',
+    body: JSON.stringify(playlist),
+  })
+}
+
+export async function deletePlaylistFromLaragon(id) {
+  if (!id) return null
+  return requestLaragon(`delete_playlist&id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}

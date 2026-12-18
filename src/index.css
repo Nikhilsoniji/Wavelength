@@ -178,7 +178,8 @@ button:active:not(:disabled) { transform: scale(0.97); transition: transform 60m
 }
 
 .topbar-search-wrap,
-.search-bar-wrap {
+.search-bar-wrap,
+.search-bar {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -190,11 +191,20 @@ button:active:not(:disabled) { transform: scale(0.97); transition: transform 60m
 }
 
 .topbar-search-wrap:focus-within,
-.search-bar-wrap:focus-within {
+.search-bar-wrap:focus-within,
+.search-bar:focus-within {
   background: #ffffff;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
 }
+
+.search-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+}
+.search-clear-btn:hover { color: var(--accent); }
 
 .topbar-search-input,
 .search-input {

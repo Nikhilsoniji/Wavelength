@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 import { usePlayerStore } from '../store/usePlayerStore'
 
 export default function SearchBar() {
@@ -14,6 +14,16 @@ export default function SearchBar() {
         placeholder="Search title, artist, or album"
         aria-label="Search library"
       />
+      {searchQuery && (
+        <button
+          type="button"
+          className="search-clear-btn"
+          onClick={() => setSearchQuery('')}
+          aria-label="Clear search"
+        >
+          <X size={14} />
+        </button>
+      )}
     </div>
   )
 }

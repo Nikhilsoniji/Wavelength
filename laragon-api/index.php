@@ -184,6 +184,66 @@ try {
         exit;
     }
 
+    if ($action === 'playlists' && $method === 'GET') {
+        $rows = $pdo->query('SELECT * FROM playlists ORDER BY saved_at DESC')->fetchAll();
+        foreach ($rows as &$r) {
+            $r['tracks'] = json_decode($r['tracks_json'] ?? '[]', true) ?: [];
+            unset($r['tracks_json']);
+        }
+        echo json_encode(['playlists' => $rows]);
+        exit;
+    }
+
+    if ($action === 'save_playlist' && $method === 'POST') {
+        $p = readJsonBody();
+        if (empty($p['id'])) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Missing playlist id']);
+            exit;
+        }
+        $stmt = $pdo->prepare(
+            'INSERT INTO playlists (
+                id, playlist_id, title, author, thumbnail, track_count, tracks_json, url, is_youtube, saved_at
+            ) VALUES (
+                :id, :playlist_id, :title, :author, :thumbnail, :track_count, :tracks_json, :url, :is_youtube, :saved_at
+            )
+            ON DUPLICATE KEY UPDATE
+                title = VALUES(title),
+                author = VALUES(author),
+                thumbnail = VALUES(thumbnail),
+                track_count = VALUES(track_count),
+                tracks_json = VALUES(tracks_json),
+                saved_at = VALUES(saved_at)'
+        );
+        $tracks = is_array($p['tracks'] ?? null) ? $p['tracks'] : [];
+        $stmt->execute([
+            ':id'          => (string)$p['id'],
+            ':playlist_id' => $p['playlistId'] ?? null,
+            ':title'       => (string)($p['title'] ?? 'Playlist'),
+            ':author'      => (string)($p['author'] ?? 'YouTube'),
+            ':thumbnail'   => $p['thumbnail'] ?? null,
+            ':track_count' => (int)($p['trackCount'] ?? count($tracks)),
+            ':tracks_json' => json_encode($tracks),
+            ':url'         => $p['url'] ?? null,
+            ':is_youtube'  => !empty($p['isYouTube']) ? 1 : 0,
+            ':saved_at'    => (int)($p['savedAt'] ?? (time() * 1000)),
+        ]);
+        echo json_encode(['ok' => true, 'id' => $p['id']]);
+        exit;
+    }
+
+    if ($action === 'delete_playlist' && ($method === 'DELETE' || $method === 'POST')) {
+        $id = $_GET['id'] ?? (readJsonBody()['id'] ?? '');
+        if (!$id) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Missing id']);
+            exit;
+        }
+        $pdo->prepare('DELETE FROM playlists WHERE id = :id OR playlist_id = :id')->execute([':id' => $id]);
+        echo json_encode(['ok' => true, 'deleted' => $id]);
+        exit;
+    }
+
     http_response_code(404);
     echo json_encode(['error' => 'Unknown action']);
 } catch (Throwable $e) {
