@@ -194,6 +194,20 @@ await runTest('Phase 2: Store & State', 'Queue navigation (next, prev, shuffle, 
   usePlayerStore.getState().pause()
 })
 
+await runTest('Phase 2: Store & State', 'Smart Crossfade & Play History persist and clear cleanly', () => {
+  usePlayerStore.getState().setCrossfadeSeconds(5)
+  assert.equal(usePlayerStore.getState().crossfadeSeconds, 5)
+  usePlayerStore.getState().setCrossfadeSeconds(0)
+
+  const id = usePlayerStore.getState().library[0].id
+  usePlayerStore.getState().recordPlay(id)
+  assert.ok(usePlayerStore.getState().historyIds.includes(id))
+  assert.ok(usePlayerStore.getState().totalPlays >= 1)
+  usePlayerStore.getState().clearHistory()
+  assert.equal(usePlayerStore.getState().historyIds.length, 0)
+  assert.equal(usePlayerStore.getState().totalPlays, 0)
+})
+
 // ---------------------------------------------------------------------------
 // PHASE 3: AUDIO VISUALIZER, YOUTUBE PLAYER & ENGINE CONTRACTS
 // ---------------------------------------------------------------------------

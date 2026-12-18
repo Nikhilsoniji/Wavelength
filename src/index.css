@@ -1585,3 +1585,16 @@ textarea::placeholder {
   border: 1px solid var(--border); font-size: 13px; color: var(--text-primary);
 }
 .yt-import-input:focus { border-color: var(--accent); background: #ffffff; }
+
+/* Studio Mix & Play History */
+.studio-history-header { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--text-primary); }
+.studio-history-list { display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow-y: auto; }
+.studio-history-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
+  padding: 9px 12px; border-radius: var(--radius-md); background: #ffffff; border: 1px solid var(--border);
+  text-align: left; transition: border-color 0.16s ease, background 0.16s ease;
+}
+.studio-history-row:hover { border-color: var(--border-red); background: #fff5f5; }
+.studio-history-meta { display: flex; flex-direction: column; min-width: 0; }
+.studio-history-title { font-size: 13px; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.studio-history-artist { font-size: 11px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -77,6 +77,7 @@ const AI_CARDS = [
 
 const QUICK_FILTERS = [
   { id: 'all', label: 'All Hits' },
+  { id: 'recent', label: '🕒 Recent' },
   { id: 'world', label: '🎮 3D World' },
   { id: 'immerse', label: '✨ Immerse' },
   { id: 'favorites', label: '❤️ Favorites' },
@@ -148,6 +149,7 @@ export default function App() {
   const playbackSpeed = usePlayerStore((s) => s.playbackSpeed)
   const eqPreset = usePlayerStore((s) => s.eqPreset)
   const likedIds = usePlayerStore((s) => s.likedIds)
+  const historyIds = usePlayerStore((s) => s.historyIds)
   const tracksById = usePlayerStore((s) => s.tracksById)
   const setIsImmersiveMode = usePlayerStore((s) => s.setIsImmersiveMode)
 
@@ -201,6 +203,14 @@ export default function App() {
   }
 
   const recentTracks = useMemo(() => {
+    if (activeFilter === 'recent') {
+      const recents = []
+      for (let i = 0; i < historyIds.length && recents.length < 20; i++) {
+        const t = tracksById.get(historyIds[i])
+        if (t) recents.push(t)
+      }
+      return recents
+    }
     if (activeFilter === 'favorites') {
       const favs = []
       for (let i = 0; i < likedIds.length && favs.length < 20; i++) {
@@ -221,7 +231,7 @@ export default function App() {
     if (activeFilter === 'bollywood') return takeFirst((t) => t.category === 'Bollywood')
     if (activeFilter === 'hollywood') return takeFirst((t) => t.category === 'Hollywood')
     return library.slice(0, 10)
-  }, [library, activeFilter, likedIds, tracksById])
+  }, [library, activeFilter, likedIds, historyIds, tracksById])
 
   // Flow Routing (kept below all hooks to satisfy Rules of Hooks)
   if (flowStep === 'landing') {

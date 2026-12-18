@@ -31,6 +31,7 @@ export function useAudioEngine() {
   const sleepTimerMinutes = usePlayerStore((s) => s.sleepTimerMinutes)
   const sleepTimerEndsAt = usePlayerStore((s) => s.sleepTimerEndsAt)
   const clearSleepTimer = usePlayerStore((s) => s.clearSleepTimer)
+  const crossfadeSeconds = usePlayerStore((s) => s.crossfadeSeconds)
 
   // Connect Web Audio Frequency Analyzer & Equalizer
   useEffect(() => {
@@ -184,6 +185,29 @@ export function useAudioEngine() {
     youtubePlayer.setVolume(effectiveVolume)
     youtubePlayer.setMuted(muted)
   }, [volume, muted])
+
+  // Smart Crossfade Ramp-In on track transitions
+  useEffect(() => {
+    if (!isPlaying || !crossfadeSeconds || muted || volume <= 0) return
+    const durationMs = crossfadeSeconds * 1000
+    const start = performance.now()
+    let rafId = null
+
+    const step = (now) => {
+      const progress = Math.min(1, (now - start) / durationMs)
+      const ramped = volume * progress
+      if (audioRef.current) audioRef.current.volume = ramped
+      youtubePlayer.setVolume(ramped)
+      if (progress < 1) {
+        rafId = requestAnimationFrame(step)
+      }
+    }
+
+    rafId = requestAnimationFrame(step)
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId)
+    }
+  }, [currentTrack?.id, isPlaying, crossfadeSeconds])
 
   // HTML5 audio event listeners
   useEffect(() => {

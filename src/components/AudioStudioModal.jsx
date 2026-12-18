@@ -8,6 +8,9 @@ import {
   Zap,
   Check,
   Moon,
+  History,
+  Play,
+  Trash2,
 } from 'lucide-react'
 import { usePlayerStore } from '../store/usePlayerStore'
 import { haptics } from '../utils/haptics'
@@ -54,8 +57,16 @@ export default function AudioStudioModal() {
   const sleepTimerEndsAt = usePlayerStore((s) => s.sleepTimerEndsAt)
   const setSleepTimer = usePlayerStore((s) => s.setSleepTimer)
   const clearSleepTimer = usePlayerStore((s) => s.clearSleepTimer)
+  const crossfadeSeconds = usePlayerStore((s) => s.crossfadeSeconds)
+  const setCrossfadeSeconds = usePlayerStore((s) => s.setCrossfadeSeconds)
+  const historyIds = usePlayerStore((s) => s.historyIds)
+  const totalPlays = usePlayerStore((s) => s.totalPlays)
+  const tracksById = usePlayerStore((s) => s.tracksById)
+  const likedSet = usePlayerStore((s) => s.likedSet)
+  const play = usePlayerStore((s) => s.play)
+  const clearHistory = usePlayerStore((s) => s.clearHistory)
 
-  const [activeTab, setActiveTab] = useState('eq') // 'eq' | 'speed' | 'sleep'
+  const [activeTab, setActiveTab] = useState('eq') // 'eq' | 'speed' | 'sleep' | 'mix'
   const [remainingSecs, setRemainingSecs] = useState(0)
 
   // Live countdown ticker for sleep timer
@@ -177,6 +188,17 @@ export default function AudioStudioModal() {
             <Moon size={15} />
             <span>Sleep Timer</span>
             {sleepTimerMinutes && <span className="tab-active-dot" />}
+          </button>
+          <button
+            className={`studio-tab-btn ${activeTab === 'mix' ? 'active' : ''}`}
+            onClick={() => {
+              haptics.impact()
+              setActiveTab('mix')
+            }}
+          >
+            <History size={15} />
+            <span>Mix & History</span>
+            {crossfadeSeconds > 0 && <span className="tab-active-dot" />}
           </button>
         </div>
 
@@ -392,6 +414,92 @@ export default function AudioStudioModal() {
                     </button>
                   )
                 })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: SMART CROSSFADE & PLAY HISTORY */}
+        {activeTab === 'mix' && (
+          <div className="studio-tab-content">
+            <div className="sleep-hero-card">
+              <div className="speed-val-display">
+                <span className="speed-number">{crossfadeSeconds}s</span>
+                <span className="speed-status-pill">
+                  {crossfadeSeconds > 0 ? 'SMOOTH CROSSFADE ON' : 'GAPLESS DIRECT'}
+                </span>
+              </div>
+
+              <div className="eq-presets-row" style={{ marginBottom: 4 }}>
+                {[0, 3, 5, 8].map((sec) => (
+                  <button
+                    key={sec}
+                    className={`eq-preset-pill ${crossfadeSeconds === sec ? 'active' : ''}`}
+                    onClick={() => {
+                      haptics.impact()
+                      setCrossfadeSeconds(sec)
+                    }}
+                  >
+                    {sec === 0 ? 'Off (0s)' : `${sec}s Smooth`}
+                  </button>
+                ))}
+              </div>
+
+              <div className="lib-db-status-left">
+                <span className="lib-db-metric">
+                  <strong>{totalPlays}</strong> Total Plays
+                </span>
+                <span className="lib-db-metric">
+                  <strong>{historyIds.length}</strong> Recent Tracks
+                </span>
+                <span className="lib-db-metric">
+                  <strong>{likedSet.size}</strong> Favorites
+                </span>
+              </div>
+
+              <div className="studio-history-header">
+                <strong>Recently Played</strong>
+                {historyIds.length > 0 && (
+                  <button
+                    className="eq-reset-btn"
+                    onClick={() => {
+                      haptics.impact()
+                      clearHistory()
+                    }}
+                  >
+                    <Trash2 size={12} />
+                    <span>Clear</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="studio-history-list">
+                {historyIds.length === 0 ? (
+                  <p className="sleep-intro-text">
+                    Play any song to start building your listening history.
+                  </p>
+                ) : (
+                  historyIds.slice(0, 8).map((id) => {
+                    const t = tracksById.get(id)
+                    if (!t) return null
+                    return (
+                      <button
+                        key={id}
+                        className="studio-history-row"
+                        onClick={() => {
+                          haptics.impact()
+                          play(t.id)
+                        }}
+                      >
+                        <div className="studio-history-meta">
+                          <span className="studio-history-title">{t.title}</span>
+                          <span className="studio-history-artist">{t.artist}</span>
+                        </div>
+                        <Play size={14} className="text-cyan" />
+                      </button>
+                    )
+                  })
+                )}
               </div>
             </div>
           </div>

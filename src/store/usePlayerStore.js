@@ -42,6 +42,7 @@ const initialQueueMap = buildQueueMap(initialQueue)
 
 const AUDIO_PREFS_KEY = 'wavelength_audio_prefs'
 const LIKED_TRACKS_KEY = 'wavelength_liked_tracks'
+const PLAY_HISTORY_KEY = 'wavelength_play_history'
 
 export const LISTENING_MODES = [
   { id: 'studio', label: 'Studio', icon: '🎚️', speed: 1.0, eqPreset: 'flat', bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
@@ -82,11 +83,15 @@ function saveAudioPrefs(state) {
     playbackSpeed: state.playbackSpeed,
     eqPreset: state.eqPreset,
     eqBands: state.eqBands,
+    crossfadeSeconds: state.crossfadeSeconds,
   })
 }
 
 const savedPrefs = readJson(AUDIO_PREFS_KEY, {})
 const initialLikedIds = loadLikedIds()
+const savedHistory = readJson(PLAY_HISTORY_KEY, { historyIds: [], totalPlays: 0 })
+const initialHistoryIds = Array.isArray(savedHistory?.historyIds) ? savedHistory.historyIds : []
+const initialTotalPlays = typeof savedHistory?.totalPlays === 'number' ? savedHistory.totalPlays : 0
 
 // O(K) incremental merge using existing O(1) tracksById Map
 function mergeNewTracks(state, incomingTracks, append = false) {
@@ -224,6 +229,31 @@ export const usePlayerStore = create((set, get) => ({
     saveAudioPrefs(get())
   },
 
+  // Smart Crossfade (0 | 3 | 5 | 8 seconds)
+  crossfadeSeconds: typeof savedPrefs.crossfadeSeconds === 'number' ? savedPrefs.crossfadeSeconds : 0,
+  setCrossfadeSeconds: (seconds) => {
+    const clamped = Math.max(0, Math.min(12, Number(seconds) || 0))
+    set({ crossfadeSeconds: clamped })
+    saveAudioPrefs(get())
+  },
+
+  // Recently Played History & Listening Insights
+  historyIds: initialHistoryIds,
+  totalPlays: initialTotalPlays,
+  recordPlay: (trackId) => {
+    if (!trackId) return
+    set((state) => {
+      const nextHistory = [trackId, ...state.historyIds.filter((id) => id !== trackId)].slice(0, 25)
+      const nextTotal = state.totalPlays + 1
+      writeJson(PLAY_HISTORY_KEY, { historyIds: nextHistory, totalPlays: nextTotal })
+      return { historyIds: nextHistory, totalPlays: nextTotal }
+    })
+  },
+  clearHistory: () => {
+    writeJson(PLAY_HISTORY_KEY, { historyIds: [], totalPlays: 0 })
+    set({ historyIds: [], totalPlays: 0 })
+  },
+
   // Smart Sleep Timer State & Actions
   sleepTimerMinutes: null,
   sleepTimerEndsAt: null,
@@ -348,8 +378,10 @@ export const usePlayerStore = create((set, get) => ({
 
     if (targetId && targetId !== get().currentId) {
       set({ currentId: targetId, isPlaying: true, currentTime: 0 })
+      get().recordPlay(targetId)
     } else {
       set({ isPlaying: true })
+      if (targetId) get().recordPlay(targetId)
     }
   },
   pause: () => set({ isPlaying: false }),
@@ -413,11 +445,14 @@ export const usePlayerStore = create((set, get) => ({
       }
       let nextIdx = Math.floor(Math.random() * (queue.length - 1))
       if (idx !== -1 && nextIdx >= idx) nextIdx++
-      set({ currentId: queue[nextIdx], currentTime: 0, isPlaying: true })
+      const nextId = queue[nextIdx]
+      set({ currentId: nextId, currentTime: 0, isPlaying: true })
+      get().recordPlay(nextId)
       return
     }
     const nextId = queue[(idx + 1) % queue.length]
     set({ currentId: nextId, currentTime: 0, isPlaying: true })
+    get().recordPlay(nextId)
   },
 
   prev: () => {
@@ -430,6 +465,7 @@ export const usePlayerStore = create((set, get) => ({
     const idx = queueIndexMap?.get(currentId) ?? queue.indexOf(currentId)
     const prevId = queue[(idx - 1 + queue.length) % queue.length]
     set({ currentId: prevId, currentTime: 0, isPlaying: true })
+    get().recordPlay(prevId)
   },
 
   setSearchQuery: (q) => set({ searchQuery: q }),
