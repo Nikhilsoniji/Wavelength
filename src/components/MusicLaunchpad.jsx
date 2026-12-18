@@ -30,6 +30,8 @@ const SOUND_PADS = [
   { id: 'glitch', key: '8', label: 'Glitch Drop', sub: 'Cyber Down', icon: '💣', color: '#14b8a6' },
 ]
 
+const SOUND_PAD_BY_KEY = new Map(SOUND_PADS.map((p) => [p.key, p]))
+
 export default function MusicLaunchpad({ onBack }) {
   const library = usePlayerStore((s) => s.library)
   const currentId = usePlayerStore((s) => s.currentId)
@@ -110,7 +112,8 @@ export default function MusicLaunchpad({ onBack }) {
     const handleKeyDown = (e) => {
       // Don't trigger if user is typing in an input
       if (['INPUT', 'TEXTAREA'].includes(e.target?.tagName)) return
-      const pad = SOUND_PADS.find((p) => p.key === e.key)
+      // O(1) Map lookup for keybindings 1-8
+      const pad = SOUND_PAD_BY_KEY.get(e.key)
       if (pad) {
         e.preventDefault()
         triggerPad(pad.id)

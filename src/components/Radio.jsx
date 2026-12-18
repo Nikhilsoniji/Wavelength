@@ -27,53 +27,65 @@ export default function RadioPage() {
   const [activeCategory, setActiveCategory] = useState('All')
   const [isRefreshing, setIsRefreshing] = useState(false)
 
-  // Audio Radio Stations (non-video live broadcasts)
-  const audioStations = useMemo(
-    () => library.filter((track) => track.isLive && !track.isVideoStream),
-    [library]
-  )
-
-  // Live Video Streams (24/7 YouTube music video broadcasts)
-  const allVideoStreams = useMemo(() => {
+  // Single-pass O(N) separation of Audio Radio Stations & Live Video Streams
+  const { audioStations, allVideoStreams } = useMemo(() => {
+    const audio = []
+    const extraVideos = []
     const existingIds = new Set(videoStreams.map((v) => v.id))
-    const extraVideosInLib = library.filter((t) => t.isVideoStream && !existingIds.has(t.id))
-    return [...videoStreams, ...extraVideosInLib]
+    for (let i = 0; i < library.length; i++) {
+      const t = library[i]
+      if (t.isLive && !t.isVideoStream) audio.push(t)
+      if (t.isVideoStream && !existingIds.has(t.id)) extraVideos.push(t)
+    }
+    return { audioStations: audio, allVideoStreams: [...videoStreams, ...extraVideos] }
   }, [library])
 
   const audioCategories = ['All', 'Bollywood', 'News', 'Popular', 'Regional']
   const videoCategories = ['All', 'Lofi Chill', 'Bollywood', 'Synthwave', 'EDM / Dance']
 
   const filteredAudioStations = useMemo(() => {
+    const q = search.toLowerCase().trim()
+    const cat = activeCategory.toLowerCase()
+    const isAll = activeCategory === 'All'
+    if (!q && isAll) return audioStations
+
     return audioStations.filter((station) => {
-      const q = search.toLowerCase().trim()
       const matchesSearch =
         !q ||
-        station.title?.toLowerCase().includes(q) ||
-        station.artist?.toLowerCase().includes(q) ||
-        station.album?.toLowerCase().includes(q)
+        (station._searchToken
+          ? station._searchToken.includes(q)
+          : station.title?.toLowerCase().includes(q) ||
+            station.artist?.toLowerCase().includes(q) ||
+            station.album?.toLowerCase().includes(q))
 
       const matchesCat =
-        activeCategory === 'All' ||
-        station.artist?.toLowerCase().includes(activeCategory.toLowerCase()) ||
-        station.title?.toLowerCase().includes(activeCategory.toLowerCase())
+        isAll ||
+        station.artist?.toLowerCase().includes(cat) ||
+        station.title?.toLowerCase().includes(cat)
 
       return matchesSearch && matchesCat
     })
   }, [audioStations, search, activeCategory])
 
   const filteredVideoStreams = useMemo(() => {
+    const q = search.toLowerCase().trim()
+    const cat = activeCategory.toLowerCase()
+    const isAll = activeCategory === 'All'
+    if (!q && isAll) return allVideoStreams
+
     return allVideoStreams.filter((stream) => {
-      const q = search.toLowerCase().trim()
       const matchesSearch =
         !q ||
-        stream.title?.toLowerCase().includes(q) ||
-        stream.artist?.toLowerCase().includes(q) ||
-        stream.genre?.toLowerCase().includes(q)
+        (stream._searchToken
+          ? stream._searchToken.includes(q)
+          : stream.title?.toLowerCase().includes(q) ||
+            stream.artist?.toLowerCase().includes(q) ||
+            stream.genre?.toLowerCase().includes(q))
 
       const matchesCat =
-        activeCategory === 'All' ||
-        stream.genre?.toLowerCase().includes(activeCategory.toLowerCase()) ||
-        stream.category?.toLowerCase().includes(activeCategory.toLowerCase())
+        isAll ||
+        stream.genre?.toLowerCase().includes(cat) ||
+        stream.category?.toLowerCase().includes(cat)
 
       return matchesSearch && matchesCat
     })
