@@ -202,7 +202,7 @@ export default function AboutUs({ onExplore, onOpenRadio, onOpenAiDj }) {
           </h3>
 
           <div className="tech-pills-wrap">
-            {['React 19', 'Vite 5', 'Zustand State Store', 'Expo SDK 57', 'React Native', 'Web Audio API', 'IndexedDB (idb)', 'Radio Browser API', 'Lucide Vector Icons', 'Vercel Edge Network'].map((t) => (
+            {['React 18', 'Vite 6', 'Zustand State Store', 'Expo SDK 57', 'React Native', 'Web Audio API', 'IndexedDB (idb)', 'Radio Browser API', 'Lucide Vector Icons', 'Vercel Edge Network'].map((t) => (
               <span key={t} className="tech-pill">{t}</span>
             ))}
           </div>
