@@ -490,3 +490,216 @@ textarea::placeholder {
     animation: none !important;
   }
 }
+
+/* ===== iOS LIQUID GLASS ALBUM VIEW & SILKY SMOOTH HOVER ===== */
+.library-cards-grid,
+.stitch-small-cards-scroll,
+.stitch-cards-scroll,
+.recent-cards-grid {
+  isolation: isolate;
+}
+
+.stitch-small-cards-scroll,
+.stitch-cards-scroll {
+  padding-top: 24px !important;
+  padding-bottom: 32px !important;
+  margin-top: -10px;
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
+.library-cards-grid {
+  padding-top: 14px;
+  padding-bottom: 24px;
+}
+
+/* Liquid Glass Card — GPU-composited, zero competing keyframe animations */
+.lib-grid-card,
+.stitch-small-card,
+.stitch-card {
+  position: relative;
+  animation: none !important;
+  border-radius: 26px !important;
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.05) 46%,
+    rgba(12, 18, 34, 0.44) 100%
+  ) !important;
+  backdrop-filter: blur(20px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(185%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  box-shadow:
+    0 12px 30px rgba(2, 6, 23, 0.44),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.08) !important;
+  transform: translate3d(0, 0, 0) scale(1);
+  transform-origin: center center;
+  will-change: transform, opacity;
+  overflow: visible;
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease !important;
+}
+
+/* Invisible hover bridge prevents cursor drop/flicker when the card floats upward */
+.lib-grid-card::after,
+.stitch-small-card::after,
+.stitch-card::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  bottom: -22px;
+  height: 24px;
+  background: transparent;
+  pointer-events: none;
+}
+.lib-grid-card:hover::after,
+.stitch-small-card:hover::after,
+.stitch-card:hover::after {
+  pointer-events: auto;
+}
+
+/* Liquid Glass Prismatic Specular Sheen (clipped cleanly inside card bounds) */
+.lib-grid-card::before,
+.stitch-small-card::before,
+.stitch-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 26px;
+  background: linear-gradient(
+    130deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.06) 32%,
+    transparent 58%,
+    rgba(34, 211, 238, 0.14) 100%
+  );
+  opacity: 0;
+  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.lib-grid-card .lib-grid-art-wrap,
+.stitch-small-card .stitch-small-art {
+  border-radius: 18px !important;
+  overflow: hidden;
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.38),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.20) !important;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.38s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Smooth Cover Flow tilt: albums LEFT of hovered tilt left, RIGHT tilt right */
+.library-cards-grid .lib-grid-card:has(~ .lib-grid-card:hover),
+.stitch-small-cards-scroll .stitch-small-card:has(~ .stitch-small-card:hover),
+.stitch-cards-scroll .stitch-card:has(~ .stitch-card:hover),
+.recent-cards-grid > *:has(~ *:hover) {
+  transform: perspective(1000px) translate3d(-8px, 4px, -20px) rotateY(14deg) scale(0.945) !important;
+  opacity: 0.56 !important;
+  z-index: 1 !important;
+}
+
+.library-cards-grid .lib-grid-card:hover ~ .lib-grid-card,
+.stitch-small-cards-scroll .stitch-small-card:hover ~ .stitch-small-card,
+.stitch-cards-scroll .stitch-card:hover ~ .stitch-card,
+.recent-cards-grid > *:hover ~ * {
+  transform: perspective(1000px) translate3d(8px, 4px, -20px) rotateY(-14deg) scale(0.945) !important;
+  opacity: 0.56 !important;
+  z-index: 1 !important;
+}
+
+/* Selected / Playing Album — NEVER blurry, stays crisp, sharp & radiant */
+.lib-grid-card.is-playing-card,
+.stitch-small-card.is-playing-card,
+.stitch-card.is-playing-card {
+  transform: perspective(1000px) translate3d(0, -4px, 0) scale(1.018);
+  opacity: 1 !important;
+  filter: none !important;
+  z-index: 12;
+  border-color: rgba(103, 232, 249, 0.72) !important;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(34, 211, 238, 0.12) 44%,
+    rgba(139, 92, 246, 0.16) 100%
+  ) !important;
+  box-shadow:
+    0 22px 48px rgba(2, 6, 23, 0.62),
+    0 0 0 1.5px rgba(103, 232, 249, 0.36),
+    0 0 34px rgba(34, 211, 238, 0.22),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.68),
+    inset 0 -1px 1px rgba(168, 85, 247, 0.28) !important;
+}
+
+/* Keep selected/playing album sharp even when hovering a different album */
+.library-cards-grid:has(.lib-grid-card:hover) .lib-grid-card.is-playing-card:not(:hover),
+.stitch-small-cards-scroll:has(.stitch-small-card:hover) .stitch-small-card.is-playing-card:not(:hover),
+.stitch-cards-scroll:has(.stitch-card:hover) .stitch-card.is-playing-card:not(:hover) {
+  opacity: 0.92 !important;
+  filter: none !important;
+}
+
+/* Hovered Album floats flat & crystal sharp in front of everything */
+.library-cards-grid .lib-grid-card:hover,
+.stitch-small-cards-scroll .stitch-small-card:hover,
+.stitch-cards-scroll .stitch-card:hover,
+.recent-cards-grid > *:hover {
+  transform: perspective(1000px) translate3d(0, -14px, 36px) rotateY(0deg) scale(1.065) !important;
+  opacity: 1 !important;
+  filter: none !important;
+  z-index: 40 !important;
+  border-color: rgba(255, 255, 255, 0.66) !important;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.09) 45%,
+    rgba(15, 23, 42, 0.34) 100%
+  ) !important;
+  box-shadow:
+    0 34px 70px rgba(0, 0, 0, 0.68),
+    0 12px 30px rgba(34, 211, 238, 0.26),
+    0 0 0 1px rgba(255, 255, 255, 0.38),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.78),
+    inset 0 -1px 1px rgba(34, 211, 238, 0.24) !important;
+}
+
+.lib-grid-card:hover::before,
+.stitch-small-card:hover::before,
+.stitch-card:hover::before,
+.lib-grid-card.is-playing-card::before,
+.stitch-small-card.is-playing-card::before {
+  opacity: 1;
+}
+
+.lib-grid-card:hover .lib-grid-art-wrap,
+.stitch-small-card:hover .stitch-small-art,
+.lib-grid-card.is-playing-card .lib-grid-art-wrap,
+.stitch-small-card.is-playing-card .stitch-small-art {
+  transform: translate3d(0, 0, 0) scale(1.03);
+  box-shadow:
+    0 18px 36px rgba(0, 0, 0, 0.54),
+    0 0 22px rgba(34, 211, 238, 0.20),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.42) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lib-grid-card,
+  .stitch-small-card,
+  .stitch-card {
+    animation: none !important;
+    transition: opacity 0.2s ease, border-color 0.2s ease !important;
+  }
+  .lib-grid-card::before,
+  .stitch-small-card::before,
+  .stitch-card::before {
+    display: none;
+  }
+}
